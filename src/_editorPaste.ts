@@ -5,7 +5,8 @@
   and insertion.
 
     paste: fixAlphabeticalLists → cleanPastedHtml → uploadInlineImages (no limit)
-    Word:  prepareWordDocument (mammoth + fixAlphabeticalLists)
+    Word:  prepareWordDocument (addWordListMarkers + mammoth
+             + fixAlphabeticalLists)
            → cleanPastedHtml → uploadInlineImages (20 at a time)
 
   `preparePastedHtml`/`prepareWordHtml` always resolve asynchronously.
@@ -17,6 +18,7 @@
 
 import { inertDocument } from './_utils/inert';
 import { base64ToBlob, convertFileToBlobInfo } from './_utils/fileHandlers';
+import { addWordListMarkers } from './_wordListMarkers';
 import dirtyClean from './dirtyClean-browser';
 import { HTMLText } from './types';
 
@@ -403,13 +405,17 @@ export async function uploadInlineImages(
 /**
  * Converts a .docx file to HTML with mammoth, images inlined as base64
  * data URIs (uploaded later by `uploadInlineImages`), and fixes its
- * alphabetical lists. Rejects if mammoth cannot read the file.
+ * alphabetical lists. Word's lettered and roman list numbering, which
+ * mammoth drops, is written into the items' text first
+ * (`addWordListMarkers`) so `fixAlphabeticalLists` keeps it. Rejects if
+ * mammoth cannot read the file.
  */
 export async function prepareWordDocument(
   arrayBuffer: ArrayBuffer,
 ): Promise<string> {
   // Loaded when a Word document is imported, not with the editor.
   const { default: mammoth } = await import('mammoth');
+  arrayBuffer = await addWordListMarkers(arrayBuffer);
   const result = await mammoth.convertToHtml(
     { arrayBuffer },
     {

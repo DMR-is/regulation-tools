@@ -12,7 +12,8 @@ a height-capped frame), `1.0.0-next.5` (tables keep their markup), `1.0.0-next.6
 and cells' classes), `1.0.0-next.7` (lettered articles pass the
 numbering warning), `1.0.0-next.8` (`findAmendingMismatches`),
 `1.0.0-next.9` (no `lucide-react` dependency), `1.0.0-next.10` (no
-margin warning for Word's zero margins)._
+margin warning for Word's zero margins), `1.0.0-next.11` (Word's lettered
+lists stay lettered)._
 
 - **BREAKING:** React `^18 || ^19` (was `>=16.8 <20`). Developed and tested
   on React 19; `yarn typecheck:react18` keeps it working on 18.
@@ -128,6 +129,15 @@ margin warning for Word's zero margins)._
   saved. Real indents are kept as before.
 - Fix: In `EditorV2`, choosing a paragraph format (Málsgrein, Inndregin
   málsgrein, …) removes a pasted inline indent, as `Editor`'s formats do.
+- Fix: A Word document loaded into either editor keeps its lettered and
+  roman list numbering (a, b, c / i, ii, iii); such lists all became
+  numbered (1, 2, 3). The .docx converter (mammoth) drops a list's
+  numbering format, so the import now writes each item's letter into its
+  text first, counted as Word counts (nested levels, restarts, a list
+  continuing after a paragraph, lists started by a paragraph style), and
+  the existing lettered-list fix turns the letters back into the list's
+  type. Numbered and bulleted lists, and pasting, are unchanged. `jszip`,
+  already installed with mammoth, is now a direct dependency.
 - Note: `Editor` still uses `@tinymce/tinymce-react` 3.x, whose peer range
   stops at React 18, so installing on React 19 gives a peer-dependency
   warning. It works (two of the apps already run it on 19); it goes away

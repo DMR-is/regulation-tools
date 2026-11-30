@@ -1,6 +1,6 @@
 {
   "name": "@dmr.is/regulations-tools",
-  "version": "1.0.0-next.10",
+  "version": "1.0.0-next.11",
   "description": "Editing tools for Reglugerðir",
   "author": "Hugsmiðjan ehf. (www.hugsmidjan.is)",
   "contributors": [
@@ -58,6 +58,7 @@
     "cleanup-prettier": "npm:prettier@2.2.0",
     "date-fns": "^2.29.3",
     "jsdom": "^16.4.0",
+    "jszip": "^3.7.1",
     "mammoth": "^1.8.0",
     "tinymce": "^5.10.2",
     "translate.js": "^1.3.2"
