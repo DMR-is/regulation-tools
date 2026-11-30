@@ -13,7 +13,8 @@ and cells' classes), `1.0.0-next.7` (lettered articles pass the
 numbering warning), `1.0.0-next.8` (`findAmendingMismatches`),
 `1.0.0-next.9` (no `lucide-react` dependency), `1.0.0-next.10` (no
 margin warning for Word's zero margins), `1.0.0-next.11` (Word's lettered
-lists stay lettered)._
+lists stay lettered), `1.0.0-next.12` (server-side cleanup joins formatting
+across line breaks again)._
 
 - **BREAKING:** React `^18 || ^19` (was `>=16.8 <20`). Developed and tested
   on React 19; `yarn typecheck:react18` keeps it working on 18.
@@ -138,6 +139,15 @@ lists stay lettered)._
   the existing lettered-list fix turns the letters back into the list's
   type. Numbered and bulleted lists, and pasting, are unchanged. `jszip`,
   already installed with mammoth, is now a direct dependency.
+- Fix: Cleanup on the server (`cleanupEditorOutput`, `dirtyClean` from
+  `dirtyClean-server`) joins formatting split around a line break or image
+  again, as it does in the browser: `<u>a</u><br/><u>b</u>` becomes
+  `<u>a<br/> b</u>`. jsdom's selector engine (nwsapi 2.2.x) stopped
+  matching upper-case tag names in `matches()`, which the join relied on.
+  Checked on 2,969 regulations from the API: none comes out different, so
+  saving an unchanged text still writes the same HTML.
+- Chore: about 160 cleanup tests had been skipped since 2022 by a stray
+  `only: true`; they run again, and the two that failed were this bug.
 - Note: `Editor` still uses `@tinymce/tinymce-react` 3.x, whose peer range
   stops at React 18, so installing on React 19 gives a peer-dependency
   warning. It works (two of the apps already run it on 19); it goes away
