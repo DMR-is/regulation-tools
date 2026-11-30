@@ -13,8 +13,7 @@ and cells' classes), `1.0.0-next.7` (lettered articles pass the
 numbering warning), `1.0.0-next.8` (`findAmendingMismatches`),
 `1.0.0-next.9` (no `lucide-react` dependency), `1.0.0-next.10` (no
 margin warning for Word's zero margins), `1.0.0-next.11` (Word's lettered
-lists stay lettered), `1.0.0-next.12` (server-side cleanup joins formatting
-across line breaks again)._
+lists stay lettered)._
 
 - **BREAKING:** React `^18 || ^19` (was `>=16.8 <20`). Developed and tested
   on React 19; `yarn typecheck:react18` keeps it working on 18.
