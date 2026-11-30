@@ -460,7 +460,10 @@ export const makeMutators = (
         (prevSibling.nodeName === '#text'
           ? !prevSibling.textContent.trim()
           : (prevSibling as Element).matches(
-              inlineSelfClosingElms + ', span[data-legacy-indenter]',
+              // Lower case: jsdom's selector engine (nwsapi ≥ 2.2.x) no
+              // longer matches upper-case tag names in `matches()`.
+              inlineSelfClosingElms.toLowerCase() +
+                ', span[data-legacy-indenter]',
             ))
       ) {
         prevSibling = prevSibling.previousSibling;
