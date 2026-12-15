@@ -82,13 +82,20 @@ Left resets the list position and clears alignment on the current paragraph
 or selected paragraphs, leaving nested lists and unselected items alone.
 Keep `list--center` and `list--right` on `ol` and `ul` in downstream sanitizers.
 
-`editorV2.css` imports `./listAlignment.css`. If you serve the stylesheet
+To center a small table, place the cursor in a cell and toggle **Miðja töflu**
+in the **Tafla** menu or the floating bar's **Útlit töflu** menu. This fits
+the table to its contents without changing cell alignment. Toggle it again
+to restore the original sizing. Keep `table--center` on `table` in downstream
+sanitizers, alongside any layout classes.
+
+Both lists and tables use the same stylesheet. `editorV2.css` imports
+`./listAlignment.css`. If you serve the stylesheet
 directly, serve both files side by side. If you inline it, resolve the
 relative import first. For read-only pages without the editor, import
 `@dmr.is/regulations-tools/listAlignment.css`.
 
 For Chromium PDFs, append the exported CSS string after the template styles
-on the page that renders the saved HTML. Check that the list selectors are
+on the page that renders the saved HTML. Check that the alignment selectors are
 at least as specific as competing template rules. More specific template
 rules still win even when loaded first.
 

@@ -14,11 +14,13 @@ numbering warning), `1.0.0-next.8` (`findAmendingMismatches`),
 `1.0.0-next.9` (no `lucide-react` dependency), `1.0.0-next.10` (no
 margin warning for Word's zero margins), `1.0.0-next.11` (Word's lettered
 lists stay lettered), `1.0.0-next.12` (server-side cleanup joins formatting
-across line breaks again), `1.0.0-next.13` (list alignment in EditorV2)._
+across line breaks again), `1.0.0-next.13` (list and table alignment in EditorV2)._
 
 - Feat: EditorV2 positions ordered and bulleted lists as a block with the alignment
   controls. Saved HTML uses `list--center` and `list--right`. Use
   `listAlignment.css` for standalone pages or `listAlignmentCss` for PDFs.
+- Feat: **Miðja töflu** centers a table independently of its cell text and
+  layout style. The same stylesheet handles `table--center` on tables.
 
 - **BREAKING:** React `^18 || ^19` (was `>=16.8 <20`). Developed and tested
   on React 19; `yarn typecheck:react18` keeps it working on 18.

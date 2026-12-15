@@ -106,9 +106,6 @@ const DELETE_TABLE: TableAction = {
 const run = (editor: Editor, action: TableAction) =>
   action.run(editor.chain().focus()).run();
 
-const setStyle = (editor: Editor, cls: string | null) =>
-  editor.chain().focus().updateAttributes('table', { class: cls }).run();
-
 // ---------------------------------------------------------------------------
 
 /** The table the selection is in, innermost first. */
@@ -120,6 +117,59 @@ const tableAround = (editor: Editor) => {
     }
   }
   return undefined;
+};
+
+export const tableClassAt = (editor: Editor, pos = tableAround(editor)) =>
+  pos == null
+    ? null
+    : (editor.state.doc.nodeAt(pos)?.attrs.class as string | null);
+
+const CENTER = 'table--center';
+
+const TableStyleItems = (props: {
+  editor: Editor;
+  tableClass: string | null;
+}) => {
+  const { editor, tableClass } = props;
+  const classes = (tableClass || '').split(/\s+/).filter(Boolean);
+  const centered = classes.includes(CENTER);
+  const style = classes.filter((c) => c !== CENTER).join(' ') || null;
+
+  // Target just the innermost table. Centering and the layout style can
+  // change independently, without changing text alignment inside cells.
+  const apply = (cls: string | null, center: boolean) => {
+    const pos = tableAround(editor);
+    if (pos == null) {
+      return;
+    }
+    const value = [cls, center && CENTER].filter(Boolean).join(' ') || null;
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        tr.setNodeAttribute(pos, 'class', value);
+        return true;
+      })
+      .run();
+  };
+
+  return (
+    <>
+      {TABLE_STYLES.map((t) => (
+        <MenuItem
+          key={t.label}
+          label={t.label}
+          active={style === t.cls}
+          onClick={() => apply(t.cls, centered)}
+        />
+      ))}
+      <MenuItem
+        label="Miðja töflu"
+        active={centered}
+        onClick={() => apply(style, !centered)}
+      />
+    </>
+  );
 };
 
 /** The element a node is drawn as (a node view may wrap the <table>). */
@@ -247,14 +297,7 @@ export const TableMenuItems = (props: {
         </Fragment>
       ))}
       <MenuHeading>Útlit</MenuHeading>
-      {TABLE_STYLES.map((t) => (
-        <MenuItem
-          key={t.label}
-          label={t.label}
-          active={props.tableClass === t.cls}
-          onClick={() => setStyle(editor, t.cls)}
-        />
-      ))}
+      <TableStyleItems editor={editor} tableClass={props.tableClass} />
       <span className="regtools-toolbar__menuseparator" />
       <MenuItem
         label={DELETE_TABLE.label}
@@ -292,10 +335,7 @@ const useTableState = (editor: Editor) =>
       const cells = e.state.selection instanceof CellSelection;
       return {
         table,
-        tableClass:
-          table == null
-            ? null
-            : ((e.getAttributes('table').class || null) as string | null),
+        tableClass: tableClassAt(e, table),
         // Not read directly: they re-render the bar when merging or
         // splitting becomes possible, for the `can` checks of TABLE_ACTIONS.
         // Only asked when it could be so: `can()` is a dry run of the
@@ -500,14 +540,7 @@ export const ContextBar = (props: {
           )}
           <span className="regtools-toolbar__separator" />
           <Dropdown label="Útlit töflu" icon={<Paintbrush size={ICON_SIZE} />}>
-            {TABLE_STYLES.map((t) => (
-              <MenuItem
-                key={t.label}
-                label={t.label}
-                active={s.tableClass === t.cls}
-                onClick={() => setStyle(editor, t.cls)}
-              />
-            ))}
+            <TableStyleItems editor={editor} tableClass={s.tableClass} />
           </Dropdown>
           <Button
             label={DELETE_TABLE.label}

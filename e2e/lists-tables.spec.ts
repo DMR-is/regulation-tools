@@ -222,6 +222,66 @@ test.describe('tables', () => {
     await expect(rows).toHaveCount(0);
   });
 
+  test('center a small table independently of the layout and cell text', async ({
+    page,
+  }) => {
+    const editor = await openEditor(page, {
+      html: '<table style="width: 100%; margin-left: 12px"><tbody><tr><td>Fjöldi</td><td align="right">42</td></tr></tbody></table>',
+    });
+    await page.addStyleTag({ content: '.editor table { width: 100% }' });
+    const table = editor.locator('table');
+    await clickEnd(page, 'Fjöldi');
+    const original = await value(page);
+    const width = (await table.boundingBox())!.width;
+    await tableMenu(page, 'Miðja töflu');
+    await expect(table).toHaveClass('table--center');
+    await expect(table.locator('td').last()).toHaveCSS('text-align', 'right');
+    const box = (await table.boundingBox())!;
+    const parent = (await editor.boundingBox())!;
+    expect(box.width).toBeLessThan(width / 2);
+    expect(box.x + box.width / 2).toBeCloseTo(parent.x + parent.width / 2, 0);
+    await tableMenu(page, 'Uppsetning (án ramma)');
+    await expect(table).toHaveClass('layout table--center');
+    await tableMenu(page, 'Venjuleg tafla');
+    const bar = page.getByRole('toolbar', { name: 'Tafla' });
+    await bar.getByRole('button', { name: 'Útlit töflu' }).click();
+    const toggle = bar.getByRole('button', { name: 'Miðja töflu' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    expect(await value(page)).toBe(original);
+    expect((await table.boundingBox())!.width).toBe(width);
+  });
+
+  test('the context menu centers only the inner table', async ({ page }) => {
+    const editor = await openEditor(page, {
+      html: '<table class="layout"><tbody><tr><td><p>Ytri</p><table class="custom"><tbody><tr><td>Innri</td></tr></tbody></table></td></tr></tbody></table>',
+    });
+    const inner = editor.locator('table table');
+    await inner.locator('td').click({ button: 'right' });
+    await page
+      .getByRole('group', { name: 'Tafla' })
+      .getByRole('button', { name: 'Miðja töflu' })
+      .click();
+    await expect(inner).toHaveClass('custom table--center');
+    await expect(editor.locator('table').first()).toHaveClass('layout');
+  });
+
+  test('print centers a saved table despite full width and negative template margins', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: 'print' });
+    await page.setContent(`
+      <style>body { margin: 0; width: 480px } table { width: calc(100% + 12px); margin: 0 -6px }</style>
+      <table class="table--center"><tr><td>Fjöldi</td><td>42</td></tr></table>
+      <table><tr><td>Fjöldi</td><td>42</td></tr></table>`);
+    await page.addStyleTag({ path: 'src/listAlignment.css' });
+    const tables = page.locator('table');
+    const box = (await tables.first().boundingBox())!;
+    expect(box.width).toBeLessThan(240);
+    expect(box.x + box.width / 2).toBeCloseTo(240, 0);
+    expect((await tables.last().boundingBox())!.width).toBe(492);
+  });
+
   test('table style: layout, and merged cells kept', async ({ page }) => {
     await openEditor(page, {
       html: '<table><tbody><tr><td colspan="2">a</td></tr><tr><td>b</td><td>c</td></tr></tbody></table>',

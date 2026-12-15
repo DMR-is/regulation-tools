@@ -44,7 +44,12 @@ import {
   currentBlockFormat,
   setBlockFormat,
 } from './extensions';
-import { insertTable, TableMenuItems, TableSizePicker } from './TableTools';
+import {
+  insertTable,
+  tableClassAt,
+  TableMenuItems,
+  TableSizePicker,
+} from './TableTools';
 import { GROUPS, ToolbarItem } from './toolbarItems';
 
 export type DialogName =
@@ -125,7 +130,7 @@ const useToolbarState = (editor: Editor) =>
       orderedList: e.isActive('orderedList'),
       listType: (e.getAttributes('orderedList').type || null) as string | null,
       inTable: e.isActive('table'),
-      tableClass: (e.getAttributes('table').class || null) as string | null,
+      tableClass: tableClassAt(e),
       blockFormat: currentBlockFormat(e),
       topLevel: atTopLevel(e),
       canUndo: e.can().undo(),

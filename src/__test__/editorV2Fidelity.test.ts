@@ -23,6 +23,15 @@ test('cleanup and reload retain only supported list positions', () => {
   ).toBe('<ul><li>A</li></ul>');
 });
 
+test.each([
+  'table--center',
+  'layout table--center',
+  'layout layout--list table--center',
+])('cleanup and reload keep %s', (cls) => {
+  const html = `<table class="${cls}"><tbody><tr><td align="right">42</td><td>B</td></tr></tbody></table>`;
+  expect(cleanupSingleEditorOutput(roundTrip(html))).toBe(html);
+});
+
 const lossless: Record<string, string> = {
   // Structure
   'article title with name':

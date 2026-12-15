@@ -709,6 +709,9 @@ export const makeMutators = (
         class: allowedClasses({
           layout: true,
           'layout layout--list': true,
+          'table--center': true,
+          'layout table--center': true,
+          'layout layout--list table--center': true,
         }),
       },
       P: {

@@ -45,6 +45,7 @@ import {
   TableCell,
   TableHeader,
   TableRow,
+  TableView,
 } from '@tiptap/extension-table';
 import Text from '@tiptap/extension-text';
 import Underline from '@tiptap/extension-underline';
@@ -436,6 +437,25 @@ const attributesOf = (elm: Element) =>
       .map((a) => [a.name, a.value]),
   );
 
+// Tiptap applies classes on creation but only refreshes column widths on
+// update. Keep the live table in sync with layout and centering changes.
+class RegulationTableView extends TableView {
+  update(node: TableView['node']) {
+    const previous = this.node.attrs.class;
+    if (!super.update(node)) {
+      return false;
+    }
+    if (previous !== node.attrs.class) {
+      if (node.attrs.class) {
+        this.table.className = node.attrs.class;
+      } else {
+        this.table.removeAttribute('class');
+      }
+    }
+    return true;
+  }
+}
+
 const RegulationTable = Table.extend({
   addAttributes() {
     return {
@@ -473,7 +493,7 @@ const RegulationTable = Table.extend({
       ['tbody', 0],
     ];
   },
-}).configure({ resizable: false });
+}).configure({ resizable: false, View: RegulationTableView });
 
 /**
  * Marks a row that was in a `<thead>` or `<tfoot>`. A row added in the
