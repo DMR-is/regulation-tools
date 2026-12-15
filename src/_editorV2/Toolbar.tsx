@@ -79,6 +79,29 @@ const LIST_STYLES = [
   { type: 'I', label: 'I, II, III' },
 ] as const;
 
+// Target only the innermost list containing the selection. Updating by
+// node type would also move enclosing lists of the same type.
+const selectedList = (editor: Editor) => {
+  const { $from, to } = editor.state.selection;
+  const whole = $from.nodeAfter;
+  if (
+    whole &&
+    (whole.type.name === 'orderedList' || whole.type.name === 'bulletList') &&
+    $from.pos + whole.nodeSize === to
+  ) {
+    return { node: whole, pos: $from.pos };
+  }
+  for (let depth = $from.sharedDepth(to); depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name === 'orderedList' || node.type.name === 'bulletList') {
+      return { node, pos: $from.before(depth) };
+    }
+    if (node.type.spec.isolating) {
+      break;
+    }
+  }
+};
+
 const useToolbarState = (editor: Editor) =>
   useEditorState({
     editor,
@@ -94,8 +117,10 @@ const useToolbarState = (editor: Editor) =>
       // A stored `left` is left, as no alignment is; a stored `justify`
       // has no button, and any choice replaces it.
       align: ((a) => (a === 'left' ? null : a))(
-        (e.getAttributes(e.state.selection.$from.parent.type.name).align ||
-          null) as string | null,
+        ((
+          selectedList(e)?.node.attrs ??
+          e.getAttributes(e.state.selection.$from.parent.type.name)
+        ).align || null) as string | null,
       ),
       bulletList: e.isActive('bulletList'),
       orderedList: e.isActive('orderedList'),
@@ -209,6 +234,16 @@ export const Toolbar = (props: {
   const disabled = !!props.disabled;
 
   const setAlign = (align: string | null) => {
+    const list = selectedList(editor);
+    if (list) {
+      chain()
+        .command(({ tr }) => {
+          tr.setNodeAttribute(list.pos, 'align', align);
+          return true;
+        })
+        .run();
+      return;
+    }
     const type = editor.state.selection.$from.parent.type.name;
     chain().updateAttributes(type, { align }).run();
   };

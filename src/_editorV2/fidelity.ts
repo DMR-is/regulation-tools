@@ -19,7 +19,11 @@ import { DOMParser, Schema } from '@tiptap/pm/model';
 
 import { HTMLText } from '../types';
 
-import { isEventHandler, regulationSchemaExtensions } from './schema';
+import {
+  isEventHandler,
+  listAlignment,
+  regulationSchemaExtensions,
+} from './schema';
 import { editorInput, toRegulationHTML } from './serialize';
 
 const schema = getSchema(regulationSchemaExtensions);
@@ -143,8 +147,8 @@ const KEPT_ATTRIBUTES: Record<string, true | Array<string>> = {
   H6: HEADING,
   BLOCKQUOTE: BLOCK,
   HR: BLOCK,
-  OL: [...BLOCK, 'start', 'type'],
-  UL: [...BLOCK, 'start', 'type'],
+  OL: [...BLOCK, 'start', 'type', 'class'],
+  UL: [...BLOCK, 'start', 'type', 'class'],
   LI: [...BLOCK, 'value'],
   TABLE: true,
   COLGROUP: true,
@@ -257,6 +261,9 @@ const lostAttributes = (elm: Element, lost: Array<Lost>) => {
       !kept.includes(name) ||
       (name === 'align' &&
         (!alignable || !ALIGNMENTS.includes(value.trim().toLowerCase()))) ||
+      (name === 'class' &&
+        (tag === 'ol' || tag === 'ul') &&
+        !listAlignment(value.trim())) ||
       (name === 'class' && /^H\d$/.test(elm.tagName) && !isTitle)
     ) {
       lost.push({

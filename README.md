@@ -67,12 +67,29 @@ are lab numbers from a page holding only the editor; the full results and
 their caveats are in `docs/plan-tiptap-editor.md`.
 
 `editorV2.css` styles the toolbar, menus and dialogs. The rules for the toolbar
-element (which `classes.toolbar` styles) and for the text have zero specificity,
+element (which `classes.toolbar` styles) and text highlights have zero specificity,
 so your own rules win whatever the load order. The buttons, menus and dialogs
 have one class's specificity, so an app's element resets (`button { border:
 none; padding: 0 }`) do not undo them; override them with two classes
 (`.yourToolbar .regtools-toolbar__button`) or the `--regtools-*` custom
 properties at the top of the file.
+
+Inside an ordered or bulleted list, the alignment buttons position the
+innermost list containing the selection. Center and right keep the items
+left-aligned. Left restores the default. Keep `list--center` and `list--right`
+on `ol` and `ul` in any downstream sanitizers. Existing paragraph alignment
+inside an item is preserved.
+
+`editorV2.css` includes the list rules. For read-only pages without the
+editor, import `@dmr.is/regulations-tools/listAlignment.css`. For Chromium
+PDFs, append the same rules after the template styles in the page that
+renders the saved HTML. The package also exports them as a string.
+
+```ts
+import { listAlignmentCss } from '@dmr.is/regulations-tools/listAlignmentCss';
+
+await page.addStyleTag({ content: pdfCss + '\n' + listAlignmentCss });
+```
 
 The `classes` land where they did in `Editor`: `wrapper` and `editingpane`
 on the same elements, `toolbar` on the toolbar's frame, and `editor` on the

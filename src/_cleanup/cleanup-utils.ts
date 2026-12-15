@@ -643,6 +643,10 @@ export const makeMutators = (
     const allowedClasses = (allowed?: Record<string, true | undefined>) =>
       allowedValues({ ...alwaysAllowedClassNames, ...allowed });
 
+    const listClasses = allowedClasses({
+      'list--center': true,
+      'list--right': true,
+    });
     const allowedAlign = allowedValues({ right: true, center: true }, true);
 
     type AttrRules = {
@@ -671,6 +675,7 @@ export const makeMutators = (
       BR: noAttrsAllowed,
       HR: noAttrsAllowed,
       OL: {
+        class: listClasses,
         start: true,
         type: (value) => {
           value = value.trim()[0] || '';
@@ -678,6 +683,7 @@ export const makeMutators = (
         },
       },
       UL: {
+        class: listClasses,
         start: true,
         type: allowedValues({ circle: true, square: true }, true),
       },

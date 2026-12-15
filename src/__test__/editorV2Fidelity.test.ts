@@ -14,6 +14,15 @@ import { cleanupSingleEditorOutput } from '../cleanupEditorOutput';
   does not contain but the stored format allows.
 */
 
+test('cleanup and reload retain only supported list positions', () => {
+  const html =
+    '<ol class="list--center"><li><p>A</p><ul class="list--right"><li>B</li></ul></li></ol>';
+  expect(cleanupSingleEditorOutput(roundTrip(html))).toBe(html);
+  expect(
+    cleanupSingleEditorOutput(roundTrip('<ul class="other"><li>A</li></ul>')),
+  ).toBe('<ul><li>A</li></ul>');
+});
+
 const lossless: Record<string, string> = {
   // Structure
   'article title with name':

@@ -8,13 +8,15 @@
   class each (anything more is wrapped in :where()), so an app's element
   resets such as `button { border: none; padding: 0 }` do not undo them;
   to override one, use two classes (`.yourToolbar .regtools-toolbar__button`)
-  or the custom properties below. The rest has zero specificity, so any
+  or the custom properties below. Except for the list rules, the rest has zero specificity, so any
   rule of yours wins, whatever the load order: the toolbar element itself,
   which you style with `classes.toolbar`, and the text inside the editor,
   styled by the `classes.editor` class you pass, as with `Editor`. To
   change the colours, set the custom properties below on any ancestor (or
   on :root).
 */
+
+@import './listAlignment.css';
 
 :where(:root) {
   /* Lines that only group or frame: the toolbar's frame and separators. */

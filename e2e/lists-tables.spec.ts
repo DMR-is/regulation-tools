@@ -9,6 +9,78 @@ import { expect, test } from '@playwright/test';
 import { clickEnd, menuItem, openEditor, tool, value } from './helpers';
 
 test.describe('lists', () => {
+  test('center the whole lettered list and restore its original alignment', async ({
+    page,
+  }) => {
+    const html =
+      '<ol start="3" type="a"><li>Stutt</li><li>Lengri texti</li></ol>';
+    const editor = await openEditor(page, { html, toolbar: 'align' });
+    await clickEnd(page, 'Lengri texti');
+    await page.keyboard.press('ControlOrMeta+a');
+    await tool(page, 'Jöfnun').click();
+    await menuItem(page, 'Miðjað').click();
+    const list = editor.locator('ol');
+    await expect(list).toHaveClass('list--center');
+    await expect(list.locator('li').first()).toHaveCSS('text-align', 'left');
+    const bounds = await list.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const parent = el.parentElement!.getBoundingClientRect();
+      return {
+        left: rect.left - parent.left,
+        right: parent.right - rect.right,
+      };
+    });
+    expect(bounds.left).toBeGreaterThan(10);
+    expect(Math.abs(bounds.left - bounds.right)).toBeLessThan(1);
+    await tool(page, 'Jöfnun').click();
+    await menuItem(page, 'Vinstri').click();
+    expect(await value(page)).toBe(html);
+  });
+
+  test('saved lists in print with a PDF template reset and justified items', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: 'print' });
+    await page.setContent(`
+      <style>
+        * { margin: 0; padding: 0 }
+        ol { margin-left: 2em }
+        .body { width: 480px }
+        .body > ol { padding-left: 1em }
+        .body > ol > li { text-align: justify }
+      </style>
+      <div class="body">
+        <ol class="list--center"><li>Stutt</li><li>Lengri texti</li></ol>
+        <ol class="list--center"><li>${'Langur texti '.repeat(30)}</li></ol>
+      </div>
+    `);
+    await page.addStyleTag({ path: 'src/listAlignment.css' });
+    const lists = page.locator('ol');
+    const short = await lists.first().boundingBox();
+    const long = await lists.last().boundingBox();
+    expect(short!.width).toBeLessThan(240);
+    expect(short!.x + short!.width / 2).toBeCloseTo(240, 0);
+    expect(long!.width).toBe(480);
+    await expect(page.locator('li').last()).toHaveCSS('text-align', 'left');
+  });
+
+  test('align only the nested bullet list under the cursor', async ({
+    page,
+  }) => {
+    const editor = await openEditor(page, {
+      html: '<ul><li><p>Ytri</p><ul><li>Innri</li></ul></li></ul>',
+    });
+    await clickEnd(page, 'Innri');
+    await tool(page, 'Jöfnun').click();
+    await tool(page, 'Miðjað').click();
+    expect(await value(page)).toBe(
+      '<ul><li><p>Ytri</p><ul class="list--center"><li>Innri</li></ul></li></ul>',
+    );
+    await tool(page, 'Jöfnun').click();
+    await tool(page, 'Hægri jöfnun').click();
+    await expect(editor.locator('ul ul')).toHaveClass('list--right');
+  });
+
   test('numbered list, then lettered from the numbering dropdown', async ({
     page,
   }) => {

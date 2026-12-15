@@ -313,10 +313,25 @@ const AppendixTitle = structuralHeading(
 // ---------------------------------------------------------------------------
 // Lists
 
+// A list's position is independent of text alignment within its items.
+export const listAlignment = (value: string | null) =>
+  value === 'list--center'
+    ? 'center'
+    : value === 'list--right'
+    ? 'right'
+    : null;
+
+const listAlignAttr: Attribute = {
+  default: null,
+  parseHTML: (elm) => listAlignment(elm.getAttribute('class')?.trim() || null),
+  renderHTML: ({ align }) => (align ? { class: 'list--' + align } : {}),
+};
+
 /** `start` and `type` kept exactly as written, `start="1"` included. */
 const RegulationOrderedList = OrderedList.extend({
   addAttributes() {
     return {
+      align: listAlignAttr,
       start: htmlAttr('start'),
       type: {
         default: null,
@@ -334,6 +349,7 @@ const RegulationOrderedList = OrderedList.extend({
 const RegulationBulletList = BulletList.extend({
   addAttributes() {
     return {
+      align: listAlignAttr,
       start: htmlAttr('start'),
       type: htmlAttr('type'),
     };
