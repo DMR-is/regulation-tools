@@ -45,7 +45,11 @@ export default async function globalSetup() {
       if (path === '/harness.js') {
         return send('text/javascript', js);
       }
-      if (path === '/editorV2.css' || path === '/diff.css') {
+      if (
+        path === '/editorV2.css' ||
+        path === '/diff.css' ||
+        path === '/alignment.css'
+      ) {
         return send('text/css', readFileSync(join(ROOT, 'src', path)));
       }
       if (path.startsWith('/files/')) {

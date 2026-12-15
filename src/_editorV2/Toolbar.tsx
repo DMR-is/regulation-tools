@@ -44,7 +44,12 @@ import {
   currentBlockFormat,
   setBlockFormat,
 } from './extensions';
-import { insertTable, TableMenuItems, TableSizePicker } from './TableTools';
+import {
+  insertTable,
+  tableClassAt,
+  TableMenuItems,
+  TableSizePicker,
+} from './TableTools';
 import { GROUPS, ToolbarItem } from './toolbarItems';
 
 export type DialogName =
@@ -79,6 +84,29 @@ const LIST_STYLES = [
   { type: 'I', label: 'I, II, III' },
 ] as const;
 
+// Target only the innermost list containing the selection. Updating by
+// node type would also move enclosing lists of the same type.
+const selectedList = (editor: Editor) => {
+  const { $from, to } = editor.state.selection;
+  const whole = $from.nodeAfter;
+  if (
+    whole &&
+    (whole.type.name === 'orderedList' || whole.type.name === 'bulletList') &&
+    $from.pos + whole.nodeSize === to
+  ) {
+    return { node: whole, pos: $from.pos };
+  }
+  for (let depth = $from.sharedDepth(to); depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name === 'orderedList' || node.type.name === 'bulletList') {
+      return { node, pos: $from.before(depth) };
+    }
+    if (node.type.spec.isolating) {
+      break;
+    }
+  }
+};
+
 const useToolbarState = (editor: Editor) =>
   useEditorState({
     editor,
@@ -94,14 +122,15 @@ const useToolbarState = (editor: Editor) =>
       // A stored `left` is left, as no alignment is; a stored `justify`
       // has no button, and any choice replaces it.
       align: ((a) => (a === 'left' ? null : a))(
-        (e.getAttributes(e.state.selection.$from.parent.type.name).align ||
+        ((selectedList(e)?.node.attrs.align ??
+          e.getAttributes(e.state.selection.$from.parent.type.name).align) ||
           null) as string | null,
       ),
       bulletList: e.isActive('bulletList'),
       orderedList: e.isActive('orderedList'),
       listType: (e.getAttributes('orderedList').type || null) as string | null,
       inTable: e.isActive('table'),
-      tableClass: (e.getAttributes('table').class || null) as string | null,
+      tableClass: tableClassAt(e),
       blockFormat: currentBlockFormat(e),
       topLevel: atTopLevel(e),
       canUndo: e.can().undo(),
@@ -209,6 +238,38 @@ export const Toolbar = (props: {
   const disabled = !!props.disabled;
 
   const setAlign = (align: string | null) => {
+    const list = selectedList(editor);
+    if (list) {
+      chain()
+        .command(({ tr }) => {
+          tr.setNodeAttribute(list.pos, 'align', align);
+          if (align === null) {
+            // Left also clears paragraph overrides in this selection. List
+            // positions are relative to its content, excluding the opening tag.
+            const start = list.pos + 1;
+            const { from, to } = tr.selection;
+            list.node.nodesBetween(
+              Math.max(0, from - start),
+              Math.min(list.node.content.size, to - start),
+              (node, pos) => {
+                if (
+                  node.type.spec.isolating ||
+                  node.type.name === 'orderedList' ||
+                  node.type.name === 'bulletList'
+                ) {
+                  return false;
+                }
+                if (node.isTextblock && node.attrs.align) {
+                  tr.setNodeAttribute(start + pos, 'align', null);
+                }
+              },
+            );
+          }
+          return true;
+        })
+        .run();
+      return;
+    }
     const type = editor.state.selection.$from.parent.type.name;
     chain().updateAttributes(type, { align }).run();
   };

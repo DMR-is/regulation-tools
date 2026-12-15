@@ -9,6 +9,133 @@ import { expect, test } from '@playwright/test';
 import { clickEnd, menuItem, openEditor, tool, value } from './helpers';
 
 test.describe('lists', () => {
+  for (const tag of ['ol', 'ul']) {
+    test(`Left clears only the current paragraph and its ${tag} alignment`, async ({
+      page,
+    }) => {
+      const other = '<li><p style="text-align: right;">Annar</p></li>';
+      const html = `<${tag}><li><p style="text-align: center;">Fyrsti</p></li>${other}</${tag}>`;
+      await openEditor(page, {
+        html,
+        toolbar: 'alignleft aligncenter alignright',
+      });
+      await clickEnd(page, 'Fyrsti');
+      await expect(tool(page, 'Miðjað')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await tool(page, 'Vinstri jöfnun').click();
+      const cleared = `<${tag}><li>Fyrsti</li>${other}</${tag}>`;
+      expect(await value(page)).toBe(cleared);
+      await expect(tool(page, 'Vinstri jöfnun')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await value(page)).toBe(html);
+      await tool(page, 'Hægri jöfnun').click();
+      await expect(tool(page, 'Hægri jöfnun')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(await value(page)).toBe(
+        html.replace(`<${tag}>`, `<${tag} class="list--right">`),
+      );
+      await tool(page, 'Vinstri jöfnun').click();
+      expect(await value(page)).toBe(cleared);
+    });
+  }
+
+  test('resetting a whole list skips nested lists and their paragraphs', async ({
+    page,
+  }) => {
+    const nested =
+      '<ol class="list--right"><li><p style="text-align: center;">Innri</p></li></ol>';
+    await openEditor(page, {
+      html: `<ol class="list--center"><li><p align="right">Ytri</p>${nested}</li><li><p align="center">Síðasti</p></li></ol>`,
+      toolbar: 'alignleft',
+    });
+    await clickEnd(page, 'Síðasti');
+    await page.keyboard.press('ControlOrMeta+a');
+    await tool(page, 'Vinstri jöfnun').click();
+    expect(await value(page)).toBe(
+      `<ol><li><p>Ytri</p>${nested}</li><li>Síðasti</li></ol>`,
+    );
+  });
+
+  test('center the whole lettered list and restore its original alignment', async ({
+    page,
+  }) => {
+    const html =
+      '<ol start="3" type="a"><li>Stutt</li><li>Lengri texti</li></ol>';
+    const editor = await openEditor(page, { html, toolbar: 'align' });
+    await clickEnd(page, 'Lengri texti');
+    await page.keyboard.press('ControlOrMeta+a');
+    await tool(page, 'Jöfnun').click();
+    await menuItem(page, 'Miðjað').click();
+    const list = editor.locator('ol');
+    await expect(list).toHaveClass('list--center');
+    await expect(list.locator('li').first()).toHaveCSS('text-align', 'left');
+    const bounds = await list.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const parent = el.parentElement!.getBoundingClientRect();
+      return {
+        left: rect.left - parent.left,
+        right: parent.right - rect.right,
+      };
+    });
+    expect(bounds.left).toBeGreaterThan(10);
+    expect(Math.abs(bounds.left - bounds.right)).toBeLessThan(1);
+    await tool(page, 'Jöfnun').click();
+    await menuItem(page, 'Vinstri').click();
+    expect(await value(page)).toBe(html);
+  });
+
+  test('saved lists in print with a PDF template reset and justified items', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: 'print' });
+    await page.setContent(`
+      <style>
+        * { margin: 0; padding: 0 }
+        ol { margin-left: 2em }
+        .body { width: 480px }
+        .body > ol { padding-left: 1em }
+        .body > ol > li { text-align: justify }
+      </style>
+      <div class="body">
+        <ol class="list--center"><li>Stutt</li><li>Lengri texti</li></ol>
+        <ol class="list--center"><li>${'Langur texti '.repeat(30)}</li></ol>
+      </div>
+    `);
+    await page.addStyleTag({ path: 'src/alignment.css' });
+    const lists = page.locator('ol');
+    const short = await lists.first().boundingBox();
+    const long = await lists.last().boundingBox();
+    expect(short!.width).toBeLessThan(240);
+    expect(short!.x + short!.width / 2).toBeCloseTo(240, 0);
+    expect(long!.width).toBe(480);
+    await expect(page.locator('li').last()).toHaveCSS('text-align', 'left');
+  });
+
+  test('align only the nested bullet list under the cursor', async ({
+    page,
+  }) => {
+    const editor = await openEditor(page, {
+      html: '<ul><li><p>Ytri</p><ul><li>Innri</li></ul></li></ul>',
+    });
+    await clickEnd(page, 'Innri');
+    await tool(page, 'Jöfnun').click();
+    await tool(page, 'Miðjað').click();
+    expect(await value(page)).toBe(
+      '<ul><li><p>Ytri</p><ul class="list--center"><li>Innri</li></ul></li></ul>',
+    );
+    await tool(page, 'Jöfnun').click();
+    await tool(page, 'Hægri jöfnun').click();
+    await expect(editor.locator('ul ul')).toHaveClass('list--right');
+  });
+
   test('numbered list, then lettered from the numbering dropdown', async ({
     page,
   }) => {
@@ -93,6 +220,66 @@ test.describe('tables', () => {
     expect(await value(page)).not.toMatch(/colgroup|style=/);
     await tableMenu(page, 'Eyða töflu');
     await expect(rows).toHaveCount(0);
+  });
+
+  test('center a small table independently of the layout and cell text', async ({
+    page,
+  }) => {
+    const editor = await openEditor(page, {
+      html: '<table style="width: 100%; margin-left: 12px"><tbody><tr><td>Fjöldi</td><td align="right">42</td></tr></tbody></table>',
+    });
+    await page.addStyleTag({ content: '.editor table { width: 100% }' });
+    const table = editor.locator('table');
+    await clickEnd(page, 'Fjöldi');
+    const original = await value(page);
+    const width = (await table.boundingBox())!.width;
+    await tableMenu(page, 'Miðja töflu');
+    await expect(table).toHaveClass('table--center');
+    await expect(table.locator('td').last()).toHaveCSS('text-align', 'right');
+    const box = (await table.boundingBox())!;
+    const parent = (await editor.boundingBox())!;
+    expect(box.width).toBeLessThan(width / 2);
+    expect(box.x + box.width / 2).toBeCloseTo(parent.x + parent.width / 2, 0);
+    await tableMenu(page, 'Uppsetning (án ramma)');
+    await expect(table).toHaveClass('layout table--center');
+    await tableMenu(page, 'Venjuleg tafla');
+    const bar = page.getByRole('toolbar', { name: 'Tafla' });
+    await bar.getByRole('button', { name: 'Útlit töflu' }).click();
+    const toggle = bar.getByRole('button', { name: 'Miðja töflu' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    expect(await value(page)).toBe(original);
+    expect((await table.boundingBox())!.width).toBe(width);
+  });
+
+  test('the context menu centers only the inner table', async ({ page }) => {
+    const editor = await openEditor(page, {
+      html: '<table class="layout"><tbody><tr><td><p>Ytri</p><table class="custom"><tbody><tr><td>Innri</td></tr></tbody></table></td></tr></tbody></table>',
+    });
+    const inner = editor.locator('table table');
+    await inner.locator('td').click({ button: 'right' });
+    await page
+      .getByRole('group', { name: 'Tafla' })
+      .getByRole('button', { name: 'Miðja töflu' })
+      .click();
+    await expect(inner).toHaveClass('custom table--center');
+    await expect(editor.locator('table').first()).toHaveClass('layout');
+  });
+
+  test('print centers a saved table despite full width and negative template margins', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: 'print' });
+    await page.setContent(`
+      <style>body { margin: 0; width: 480px } table { width: calc(100% + 12px); margin: 0 -6px }</style>
+      <table class="table--center"><tr><td>Fjöldi</td><td>42</td></tr></table>
+      <table><tr><td>Fjöldi</td><td>42</td></tr></table>`);
+    await page.addStyleTag({ path: 'src/alignment.css' });
+    const tables = page.locator('table');
+    const box = (await tables.first().boundingBox())!;
+    expect(box.width).toBeLessThan(240);
+    expect(box.x + box.width / 2).toBeCloseTo(240, 0);
+    expect((await tables.last().boundingBox())!.width).toBe(492);
   });
 
   test('table style: layout, and merged cells kept', async ({ page }) => {

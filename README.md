@@ -67,12 +67,43 @@ are lab numbers from a page holding only the editor; the full results and
 their caveats are in `docs/plan-tiptap-editor.md`.
 
 `editorV2.css` styles the toolbar, menus and dialogs. The rules for the toolbar
-element (which `classes.toolbar` styles) and for the text have zero specificity,
+element (which `classes.toolbar` styles) and text highlights have zero specificity,
 so your own rules win whatever the load order. The buttons, menus and dialogs
 have one class's specificity, so an app's element resets (`button { border:
 none; padding: 0 }`) do not undo them; override them with two classes
 (`.yourToolbar .regtools-toolbar__button`) or the `--regtools-*` custom
 properties at the top of the file.
+
+Inside an ordered or bulleted list, the alignment buttons position the
+innermost list containing the selection. Center and Right move the list as
+a block and preserve any explicit paragraph alignment. When the list has
+no explicit position, the toolbar shows the current paragraph's alignment.
+Left resets the list position and clears alignment on the current paragraph
+or selected paragraphs, leaving nested lists and unselected items alone.
+Keep `list--center` and `list--right` on `ol` and `ul` in downstream sanitizers.
+
+To center a small table, place the cursor in a cell and toggle **Miðja töflu**
+in the **Tafla** menu or the floating bar's **Útlit töflu** menu. This fits
+the table to its contents without changing cell alignment. Toggle it again
+to restore the original sizing. Keep `table--center` on `table` in downstream
+sanitizers, alongside any layout classes.
+
+Both lists and tables use the same stylesheet. `editorV2.css` imports
+`./alignment.css`. If you serve the stylesheet directly, serve both files
+side by side. If you inline it, resolve the
+relative import first. For read-only pages without the editor, import
+`@dmr.is/regulations-tools/alignment.css`.
+
+For Chromium PDFs, append the exported CSS string after the template styles
+on the page that renders the saved HTML. Check that the alignment selectors are
+at least as specific as competing template rules. More specific template
+rules still win even when loaded first.
+
+```ts
+import { alignmentCss } from '@dmr.is/regulations-tools/alignmentCss';
+
+await page.addStyleTag({ content: pdfCss + '\n' + alignmentCss });
+```
 
 The `classes` land where they did in `Editor`: `wrapper` and `editingpane`
 on the same elements, `toolbar` on the toolbar's frame, and `editor` on the

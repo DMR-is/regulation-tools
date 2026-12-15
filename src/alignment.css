@@ -1,0 +1,36 @@
+/* Position the list as one block. Keep the marker gutter and hanging
+   indent supplied by the host, including when a long item wraps. */
+ol.list--center,
+ul.list--center,
+ol.list--right,
+ul.list--right {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+}
+
+ol.list--right,
+ul.list--right {
+  margin-right: 0;
+}
+
+/* PDF templates may justify list items directly. */
+ol.list--center > li,
+ul.list--center > li,
+ol.list--right > li,
+ul.list--right > li {
+  text-align: left;
+}
+
+/* Undo full-width table defaults and PDF outdents only while centered.
+   Pasted tables can carry inline widths and margins. Keep them in the
+   markup so turning centering off restores the original layout. */
+table.table--center {
+  width: auto !important;
+  max-width: 100%;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}

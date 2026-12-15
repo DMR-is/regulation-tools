@@ -14,6 +14,24 @@ import { cleanupSingleEditorOutput } from '../cleanupEditorOutput';
   does not contain but the stored format allows.
 */
 
+test('cleanup and reload retain only supported list positions', () => {
+  const html =
+    '<ol class="list--center"><li><p>A</p><ul class="list--right"><li>B</li></ul></li></ol>';
+  expect(cleanupSingleEditorOutput(roundTrip(html))).toBe(html);
+  expect(
+    cleanupSingleEditorOutput(roundTrip('<ul class="other"><li>A</li></ul>')),
+  ).toBe('<ul><li>A</li></ul>');
+});
+
+test.each([
+  'table--center',
+  'layout table--center',
+  'layout layout--list table--center',
+])('cleanup and reload keep %s', (cls) => {
+  const html = `<table class="${cls}"><tbody><tr><td align="right">42</td><td>B</td></tr></tbody></table>`;
+  expect(cleanupSingleEditorOutput(roundTrip(html))).toBe(html);
+});
+
 const lossless: Record<string, string> = {
   // Structure
   'article title with name':

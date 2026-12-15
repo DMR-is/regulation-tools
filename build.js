@@ -1,7 +1,7 @@
 const esbuild = require('esbuild');
 const pkg = require('./package.json');
 const glob = require('glob').sync;
-const { writeFileSync } = require('fs');
+const { readFileSync, writeFileSync } = require('fs');
 // const { dtsPlugin } = require('esbuild-plugin-d.ts');
 const exec = require('child_process').execSync;
 
@@ -41,6 +41,18 @@ const entryPoints = glob(srcdir + '**/*.{ts,tsx}', {
 
 exec('rm -rf ' + outdir + ' && mkdir ' + outdir);
 exec('cp README.md CHANGELOG.md src/diff.css src/editorV2.css ' + outdir);
+
+// PDF renderers inject CSS as text without a stylesheet loader.
+const alignmentCss = readFileSync(srcdir + 'alignment.css', 'utf8');
+writeFileSync(outdir + 'alignment.css', alignmentCss);
+writeFileSync(
+  outdir + 'alignmentCss.js',
+  'exports.alignmentCss = ' + JSON.stringify(alignmentCss) + ';\n',
+);
+writeFileSync(
+  outdir + 'alignmentCss.d.ts',
+  'export declare const alignmentCss: string;\n',
+);
 makePackageJson(outdir);
 
 esbuild
