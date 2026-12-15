@@ -109,7 +109,7 @@ test.describe('lists', () => {
         <ol class="list--center"><li>${'Langur texti '.repeat(30)}</li></ol>
       </div>
     `);
-    await page.addStyleTag({ path: 'src/listAlignment.css' });
+    await page.addStyleTag({ path: 'src/alignment.css' });
     const lists = page.locator('ol');
     const short = await lists.first().boundingBox();
     const long = await lists.last().boundingBox();
@@ -274,7 +274,7 @@ test.describe('tables', () => {
       <style>body { margin: 0; width: 480px } table { width: calc(100% + 12px); margin: 0 -6px }</style>
       <table class="table--center"><tr><td>Fjöldi</td><td>42</td></tr></table>
       <table><tr><td>Fjöldi</td><td>42</td></tr></table>`);
-    await page.addStyleTag({ path: 'src/listAlignment.css' });
+    await page.addStyleTag({ path: 'src/alignment.css' });
     const tables = page.locator('table');
     const box = (await tables.first().boundingBox())!;
     expect(box.width).toBeLessThan(240);

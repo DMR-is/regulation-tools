@@ -48,7 +48,7 @@ export default async function globalSetup() {
       if (
         path === '/editorV2.css' ||
         path === '/diff.css' ||
-        path === '/listAlignment.css'
+        path === '/alignment.css'
       ) {
         return send('text/css', readFileSync(join(ROOT, 'src', path)));
       }

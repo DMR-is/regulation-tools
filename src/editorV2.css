@@ -4,19 +4,18 @@
 
     import '@dmr.is/regulations-tools/editorV2.css';
 
-  The buttons, menus and dialogs inside the toolbar are styled with one
-  class each (anything more is wrapped in :where()), so an app's element
-  resets such as `button { border: none; padding: 0 }` do not undo them;
-  to override one, use two classes (`.yourToolbar .regtools-toolbar__button`)
-  or the custom properties below. Except for the list rules, the rest has zero specificity, so any
-  rule of yours wins, whatever the load order: the toolbar element itself,
-  which you style with `classes.toolbar`, and the text inside the editor,
-  styled by the `classes.editor` class you pass, as with `Editor`. To
-  change the colours, set the custom properties below on any ancestor (or
-  on :root).
+  Toolbar buttons, menus and dialogs use one class of specificity so
+  element resets do not override them. To customize them, use two classes
+  (`.yourToolbar .regtools-toolbar__button`) or set the custom properties
+  below on an ancestor or on :root.
+
+  The toolbar frame and text highlights use zero specificity. The imported
+  list and table alignment rules use element and class selectors. Centered
+  tables use !important for width and horizontal margins to override inline
+  styles from pasted tables.
 */
 
-@import './listAlignment.css';
+@import './alignment.css';
 
 :where(:root) {
   /* Lines that only group or frame: the toolbar's frame and separators. */

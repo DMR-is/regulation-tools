@@ -89,10 +89,10 @@ to restore the original sizing. Keep `table--center` on `table` in downstream
 sanitizers, alongside any layout classes.
 
 Both lists and tables use the same stylesheet. `editorV2.css` imports
-`./listAlignment.css`. If you serve the stylesheet
-directly, serve both files side by side. If you inline it, resolve the
+`./alignment.css`. If you serve the stylesheet directly, serve both files
+side by side. If you inline it, resolve the
 relative import first. For read-only pages without the editor, import
-`@dmr.is/regulations-tools/listAlignment.css`.
+`@dmr.is/regulations-tools/alignment.css`.
 
 For Chromium PDFs, append the exported CSS string after the template styles
 on the page that renders the saved HTML. Check that the alignment selectors are
@@ -100,9 +100,9 @@ at least as specific as competing template rules. More specific template
 rules still win even when loaded first.
 
 ```ts
-import { listAlignmentCss } from '@dmr.is/regulations-tools/listAlignmentCss';
+import { alignmentCss } from '@dmr.is/regulations-tools/alignmentCss';
 
-await page.addStyleTag({ content: pdfCss + '\n' + listAlignmentCss });
+await page.addStyleTag({ content: pdfCss + '\n' + alignmentCss });
 ```
 
 The `classes` land where they did in `Editor`: `wrapper` and `editingpane`

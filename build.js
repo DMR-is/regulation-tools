@@ -43,15 +43,15 @@ exec('rm -rf ' + outdir + ' && mkdir ' + outdir);
 exec('cp README.md CHANGELOG.md src/diff.css src/editorV2.css ' + outdir);
 
 // PDF renderers inject CSS as text without a stylesheet loader.
-const listCss = readFileSync(srcdir + 'listAlignment.css', 'utf8');
-writeFileSync(outdir + 'listAlignment.css', listCss);
+const alignmentCss = readFileSync(srcdir + 'alignment.css', 'utf8');
+writeFileSync(outdir + 'alignment.css', alignmentCss);
 writeFileSync(
-  outdir + 'listAlignmentCss.js',
-  'exports.listAlignmentCss = ' + JSON.stringify(listCss) + ';\n',
+  outdir + 'alignmentCss.js',
+  'exports.alignmentCss = ' + JSON.stringify(alignmentCss) + ';\n',
 );
 writeFileSync(
-  outdir + 'listAlignmentCss.d.ts',
-  'export declare const listAlignmentCss: string;\n',
+  outdir + 'alignmentCss.d.ts',
+  'export declare const alignmentCss: string;\n',
 );
 makePackageJson(outdir);
 
