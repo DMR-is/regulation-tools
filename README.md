@@ -75,15 +75,22 @@ none; padding: 0 }`) do not undo them; override them with two classes
 properties at the top of the file.
 
 Inside an ordered or bulleted list, the alignment buttons position the
-innermost list containing the selection. Center and right keep the items
-left-aligned. Left restores the default. Keep `list--center` and `list--right`
-on `ol` and `ul` in any downstream sanitizers. Existing paragraph alignment
-inside an item is preserved.
+innermost list containing the selection. Center and Right move the list as
+a block and preserve any explicit paragraph alignment. When the list has
+no explicit position, the toolbar shows the current paragraph's alignment.
+Left resets the list position and clears alignment on the current paragraph
+or selected paragraphs, leaving nested lists and unselected items alone.
+Keep `list--center` and `list--right` on `ol` and `ul` in downstream sanitizers.
 
-`editorV2.css` includes the list rules. For read-only pages without the
-editor, import `@dmr.is/regulations-tools/listAlignment.css`. For Chromium
-PDFs, append the same rules after the template styles in the page that
-renders the saved HTML. The package also exports them as a string.
+`editorV2.css` imports `./listAlignment.css`. If you serve the stylesheet
+directly, serve both files side by side. If you inline it, resolve the
+relative import first. For read-only pages without the editor, import
+`@dmr.is/regulations-tools/listAlignment.css`.
+
+For Chromium PDFs, append the exported CSS string after the template styles
+on the page that renders the saved HTML. Check that the list selectors are
+at least as specific as competing template rules. More specific template
+rules still win even when loaded first.
 
 ```ts
 import { listAlignmentCss } from '@dmr.is/regulations-tools/listAlignmentCss';

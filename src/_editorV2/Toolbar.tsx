@@ -117,10 +117,9 @@ const useToolbarState = (editor: Editor) =>
       // A stored `left` is left, as no alignment is; a stored `justify`
       // has no button, and any choice replaces it.
       align: ((a) => (a === 'left' ? null : a))(
-        ((
-          selectedList(e)?.node.attrs ??
-          e.getAttributes(e.state.selection.$from.parent.type.name)
-        ).align || null) as string | null,
+        ((selectedList(e)?.node.attrs.align ??
+          e.getAttributes(e.state.selection.$from.parent.type.name).align) ||
+          null) as string | null,
       ),
       bulletList: e.isActive('bulletList'),
       orderedList: e.isActive('orderedList'),
@@ -239,6 +238,28 @@ export const Toolbar = (props: {
       chain()
         .command(({ tr }) => {
           tr.setNodeAttribute(list.pos, 'align', align);
+          if (align === null) {
+            // Left also clears paragraph overrides in this selection. List
+            // positions are relative to its content, excluding the opening tag.
+            const start = list.pos + 1;
+            const { from, to } = tr.selection;
+            list.node.nodesBetween(
+              Math.max(0, from - start),
+              Math.min(list.node.content.size, to - start),
+              (node, pos) => {
+                if (
+                  node.type.spec.isolating ||
+                  node.type.name === 'orderedList' ||
+                  node.type.name === 'bulletList'
+                ) {
+                  return false;
+                }
+                if (node.isTextblock && node.attrs.align) {
+                  tr.setNodeAttribute(start + pos, 'align', null);
+                }
+              },
+            );
+          }
           return true;
         })
         .run();

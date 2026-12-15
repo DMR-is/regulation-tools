@@ -9,6 +9,61 @@ import { expect, test } from '@playwright/test';
 import { clickEnd, menuItem, openEditor, tool, value } from './helpers';
 
 test.describe('lists', () => {
+  for (const tag of ['ol', 'ul']) {
+    test(`Left clears only the current paragraph and its ${tag} alignment`, async ({
+      page,
+    }) => {
+      const other = '<li><p style="text-align: right;">Annar</p></li>';
+      const html = `<${tag}><li><p style="text-align: center;">Fyrsti</p></li>${other}</${tag}>`;
+      await openEditor(page, {
+        html,
+        toolbar: 'alignleft aligncenter alignright',
+      });
+      await clickEnd(page, 'Fyrsti');
+      await expect(tool(page, 'Miðjað')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await tool(page, 'Vinstri jöfnun').click();
+      const cleared = `<${tag}><li>Fyrsti</li>${other}</${tag}>`;
+      expect(await value(page)).toBe(cleared);
+      await expect(tool(page, 'Vinstri jöfnun')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      await page.keyboard.press('ControlOrMeta+z');
+      expect(await value(page)).toBe(html);
+      await tool(page, 'Hægri jöfnun').click();
+      await expect(tool(page, 'Hægri jöfnun')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(await value(page)).toBe(
+        html.replace(`<${tag}>`, `<${tag} class="list--right">`),
+      );
+      await tool(page, 'Vinstri jöfnun').click();
+      expect(await value(page)).toBe(cleared);
+    });
+  }
+
+  test('resetting a whole list skips nested lists and their paragraphs', async ({
+    page,
+  }) => {
+    const nested =
+      '<ol class="list--right"><li><p style="text-align: center;">Innri</p></li></ol>';
+    await openEditor(page, {
+      html: `<ol class="list--center"><li><p align="right">Ytri</p>${nested}</li><li><p align="center">Síðasti</p></li></ol>`,
+      toolbar: 'alignleft',
+    });
+    await clickEnd(page, 'Síðasti');
+    await page.keyboard.press('ControlOrMeta+a');
+    await tool(page, 'Vinstri jöfnun').click();
+    expect(await value(page)).toBe(
+      `<ol><li><p>Ytri</p>${nested}</li><li>Síðasti</li></ol>`,
+    );
+  });
+
   test('center the whole lettered list and restore its original alignment', async ({
     page,
   }) => {
