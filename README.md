@@ -74,13 +74,13 @@ none; padding: 0 }`) do not undo them; override them with two classes
 (`.yourToolbar .regtools-toolbar__button`) or the `--regtools-*` custom
 properties at the top of the file.
 
-Inside an ordered or bulleted list, the alignment buttons position the
-innermost list containing the selection. Center and Right move the list as
-a block and preserve any explicit paragraph alignment. When the list has
-no explicit position, the toolbar shows the current paragraph's alignment.
-Left resets the list position and clears alignment on the current paragraph
-or selected paragraphs, leaving nested lists and unselected items alone.
-Keep `list--center` and `list--right` on `ol` and `ul` in downstream sanitizers.
+Inside a list, the alignment buttons align the current paragraph's text, as
+everywhere else. To center a whole list as a block, place the cursor in it
+and toggle **Miðja lista** in the **Tegund númera** menu. This centers the
+innermost list containing the cursor, leaves its items' text alignment
+alone, and is saved inline on the list as `style="display: table; margin-left: auto;
+margin-right: auto;"`, so it needs no stylesheet. Keep exactly that style
+on `ol` and `ul` in downstream sanitizers.
 
 To center a small table, place the cursor in a cell and toggle **Miðja töflu**
 in the **Tafla** menu or the floating bar's **Útlit töflu** menu. This fits
@@ -88,7 +88,7 @@ the table to its contents without changing cell alignment. Toggle it again
 to restore the original sizing. Keep `table--center` on `table` in downstream
 sanitizers, alongside any layout classes.
 
-Both lists and tables use the same stylesheet. `editorV2.css` imports
+Centered tables use a stylesheet. `editorV2.css` imports
 `./alignment.css`. If you serve the stylesheet directly, serve both files
 side by side. If you inline it, resolve the
 relative import first. For read-only pages without the editor, import

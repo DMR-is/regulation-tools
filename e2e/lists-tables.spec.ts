@@ -10,72 +10,51 @@ import { clickEnd, menuItem, openEditor, tool, value } from './helpers';
 
 test.describe('lists', () => {
   for (const tag of ['ol', 'ul']) {
-    test(`Left clears only the current paragraph and its ${tag} alignment`, async ({
+    test(`alignment inside a ${tag} aligns the paragraph, not the list`, async ({
       page,
     }) => {
       const other = '<li><p style="text-align: right;">Annar</p></li>';
-      const html = `<${tag}><li><p style="text-align: center;">Fyrsti</p></li>${other}</${tag}>`;
+      const html = `<${tag}><li>Fyrsti</li>${other}</${tag}>`;
       await openEditor(page, {
         html,
         toolbar: 'alignleft aligncenter alignright',
       });
       await clickEnd(page, 'Fyrsti');
+      await tool(page, 'Miðjað').click();
+      const centered = `<${tag}><li><p style="text-align: center;">Fyrsti</p></li>${other}</${tag}>`;
+      expect(await value(page)).toBe(centered);
       await expect(tool(page, 'Miðjað')).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      await tool(page, 'Vinstri jöfnun').click();
-      const cleared = `<${tag}><li>Fyrsti</li>${other}</${tag}>`;
-      expect(await value(page)).toBe(cleared);
-      await expect(tool(page, 'Vinstri jöfnun')).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-
-      await page.keyboard.press('ControlOrMeta+z');
-      expect(await value(page)).toBe(html);
-      await tool(page, 'Hægri jöfnun').click();
+      await clickEnd(page, 'Annar');
       await expect(tool(page, 'Hægri jöfnun')).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      expect(await value(page)).toBe(
-        html.replace(`<${tag}>`, `<${tag} class="list--right">`),
-      );
+      await clickEnd(page, 'Fyrsti');
       await tool(page, 'Vinstri jöfnun').click();
-      expect(await value(page)).toBe(cleared);
+      expect(await value(page)).toBe(html);
     });
   }
 
-  test('resetting a whole list skips nested lists and their paragraphs', async ({
-    page,
-  }) => {
-    const nested =
-      '<ol class="list--right"><li><p style="text-align: center;">Innri</p></li></ol>';
-    await openEditor(page, {
-      html: `<ol class="list--center"><li><p align="right">Ytri</p>${nested}</li><li><p align="center">Síðasti</p></li></ol>`,
-      toolbar: 'alignleft',
-    });
-    await clickEnd(page, 'Síðasti');
-    await page.keyboard.press('ControlOrMeta+a');
-    await tool(page, 'Vinstri jöfnun').click();
-    expect(await value(page)).toBe(
-      `<ol><li><p>Ytri</p>${nested}</li><li>Síðasti</li></ol>`,
-    );
-  });
-
-  test('center the whole lettered list and restore its original alignment', async ({
+  test('Miðja lista centers only the list under the cursor, and back', async ({
     page,
   }) => {
     const html =
-      '<ol start="3" type="a"><li>Stutt</li><li>Lengri texti</li></ol>';
-    const editor = await openEditor(page, { html, toolbar: 'align' });
+      '<ul><li><p>Ytri</p><ol type="a"><li>Stutt</li><li>Lengri texti</li></ol></li></ul>';
+    const editor = await openEditor(page, { html });
+    await clickEnd(page, 'Ytri');
+    await tool(page, 'Tegund númera').click();
+    await expect(menuItem(page, 'Miðja lista')).toBeEnabled();
+    await tool(page, 'Tegund númera').click();
     await clickEnd(page, 'Lengri texti');
-    await page.keyboard.press('ControlOrMeta+a');
-    await tool(page, 'Jöfnun').click();
-    await menuItem(page, 'Miðjað').click();
+    await tool(page, 'Tegund númera').click();
+    await menuItem(page, 'Miðja lista').click();
+    expect(await value(page)).toBe(
+      '<ul><li><p>Ytri</p><ol type="a" style="display: table; margin-left: auto; margin-right: auto;"><li>Stutt</li><li>Lengri texti</li></ol></li></ul>',
+    );
     const list = editor.locator('ol');
-    await expect(list).toHaveClass('list--center');
     await expect(list.locator('li').first()).toHaveCSS('text-align', 'left');
     const bounds = await list.evaluate((el) => {
       const rect = el.getBoundingClientRect();
@@ -87,53 +66,32 @@ test.describe('lists', () => {
     });
     expect(bounds.left).toBeGreaterThan(10);
     expect(Math.abs(bounds.left - bounds.right)).toBeLessThan(1);
-    await tool(page, 'Jöfnun').click();
-    await menuItem(page, 'Vinstri').click();
+    await tool(page, 'Tegund númera').click();
+    await expect(menuItem(page, 'Miðja lista')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await menuItem(page, 'Miðja lista').click();
     expect(await value(page)).toBe(html);
   });
 
-  test('saved lists in print with a PDF template reset and justified items', async ({
+  test('Miðja lista is disabled outside a list', async ({ page }) => {
+    await openEditor(page, { html: '<p>texti</p>' });
+    await clickEnd(page, 'texti');
+    await tool(page, 'Tegund númera').click();
+    await expect(menuItem(page, 'Miðja lista')).toBeDisabled();
+  });
+
+  test('a saved centered list prints centered without a stylesheet', async ({
     page,
   }) => {
     await page.emulateMedia({ media: 'print' });
     await page.setContent(`
-      <style>
-        * { margin: 0; padding: 0 }
-        ol { margin-left: 2em }
-        .body { width: 480px }
-        .body > ol { padding-left: 1em }
-        .body > ol > li { text-align: justify }
-      </style>
-      <div class="body">
-        <ol class="list--center"><li>Stutt</li><li>Lengri texti</li></ol>
-        <ol class="list--center"><li>${'Langur texti '.repeat(30)}</li></ol>
-      </div>
-    `);
-    await page.addStyleTag({ path: 'src/alignment.css' });
-    const lists = page.locator('ol');
-    const short = await lists.first().boundingBox();
-    const long = await lists.last().boundingBox();
-    expect(short!.width).toBeLessThan(240);
-    expect(short!.x + short!.width / 2).toBeCloseTo(240, 0);
-    expect(long!.width).toBe(480);
-    await expect(page.locator('li').last()).toHaveCSS('text-align', 'left');
-  });
-
-  test('align only the nested bullet list under the cursor', async ({
-    page,
-  }) => {
-    const editor = await openEditor(page, {
-      html: '<ul><li><p>Ytri</p><ul><li>Innri</li></ul></li></ul>',
-    });
-    await clickEnd(page, 'Innri');
-    await tool(page, 'Jöfnun').click();
-    await tool(page, 'Miðjað').click();
-    expect(await value(page)).toBe(
-      '<ul><li><p>Ytri</p><ul class="list--center"><li>Innri</li></ul></li></ul>',
-    );
-    await tool(page, 'Jöfnun').click();
-    await tool(page, 'Hægri jöfnun').click();
-    await expect(editor.locator('ul ul')).toHaveClass('list--right');
+      <style>body { margin: 0; width: 480px }</style>
+      <ol style="display: table; margin-left: auto; margin-right: auto;"><li>Stutt</li><li>Lengri texti</li></ol>`);
+    const box = (await page.locator('ol').boundingBox())!;
+    expect(box.width).toBeLessThan(240);
+    expect(box.x + box.width / 2).toBeCloseTo(240, 0);
   });
 
   test('numbered list, then lettered from the numbering dropdown', async ({

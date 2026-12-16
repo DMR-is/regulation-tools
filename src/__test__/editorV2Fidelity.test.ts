@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 import { checkFidelity, roundTrip } from '../_editorV2/fidelity';
+import { LIST_CENTER_STYLE } from '../_editorV2/schema';
 import { cleanupSingleEditorOutput } from '../cleanupEditorOutput';
 
 /*
@@ -14,13 +15,25 @@ import { cleanupSingleEditorOutput } from '../cleanupEditorOutput';
   does not contain but the stored format allows.
 */
 
-test('cleanup and reload retain only supported list positions', () => {
-  const html =
-    '<ol class="list--center"><li><p>A</p><ul class="list--right"><li>B</li></ul></li></ol>';
+test('cleanup and reload keep a centered list and drop other list styles', () => {
+  const html = `<ol style="${LIST_CENTER_STYLE}"><li><p>A</p><ul style="${LIST_CENTER_STYLE}"><li>B</li></ul></li></ol>`;
   expect(cleanupSingleEditorOutput(roundTrip(html))).toBe(html);
   expect(
-    cleanupSingleEditorOutput(roundTrip('<ul class="other"><li>A</li></ul>')),
+    cleanupSingleEditorOutput(
+      roundTrip('<ul style="margin-left: auto"><li>A</li></ul>'),
+    ),
   ).toBe('<ul><li>A</li></ul>');
+  expect(
+    cleanupSingleEditorOutput(
+      roundTrip('<ul class="list--center"><li>A</li></ul>'),
+    ),
+  ).toBe('<ul><li>A</li></ul>');
+});
+
+test('alignment inside a list stays on the paragraph', () => {
+  const html =
+    '<ol><li><p style="text-align: center;">A</p></li><li>B</li></ol>';
+  expect(roundTrip(html)).toBe(html);
 });
 
 test.each([

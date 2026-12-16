@@ -15,13 +15,21 @@ numbering warning), `1.0.0-next.8` (`findAmendingMismatches`),
 margin warning for Word's zero margins), `1.0.0-next.11` (Word's lettered
 lists stay lettered), `1.0.0-next.12` (server-side cleanup joins formatting
 across line breaks again), `1.0.0-next.13` (list and table alignment in
-EditorV2, with the shared styles renamed to `alignment.css` and `alignmentCss`)._
+EditorV2, with the shared styles renamed to `alignment.css` and `alignmentCss`),
+`1.0.0-next.14` (alignment inside a list aligns the text again; lists are
+centered with their own control, saved as an inline style)._
 
-- Feat: EditorV2 positions ordered and bulleted lists as a block with the alignment
-  controls. Saved HTML uses `list--center` and `list--right`. Use
-  `alignment.css` for standalone pages or `alignmentCss` for PDFs.
+- Feat: **Miðja lista**, in the **Tegund númera** menu, centers the list
+  under the cursor as a block, leaving its items' text alignment alone. Saved inline as
+  `style="display: table; margin-left: auto; margin-right: auto;"` on the
+  `ol` or `ul`, so no stylesheet is needed; `cleanupEditorOutput` keeps
+  exactly that style. The alignment buttons inside a list align the
+  paragraph's text, as in `1.0.0-next.11` and `Editor` (`next.13` moved the
+  list instead, saved as a `list--center`/`list--right` class, which is no
+  longer read or kept).
 - Feat: **Miðja töflu** centers a table independently of its cell text and
-  layout style. The same stylesheet handles `table--center` on tables.
+  layout style. `alignment.css` (or `alignmentCss` for PDFs) styles
+  `table--center`.
 
 - **BREAKING:** React `^18 || ^19` (was `>=16.8 <20`). Developed and tested
   on React 19; `yarn typecheck:react18` keeps it working on 18.

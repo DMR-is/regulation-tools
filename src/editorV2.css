@@ -10,7 +10,7 @@
   below on an ancestor or on :root.
 
   The toolbar frame and text highlights use zero specificity. The imported
-  list and table alignment rules use element and class selectors. Centered
+  table alignment rules use element and class selectors. Centered
   tables use !important for width and horizontal margins to override inline
   styles from pasted tables.
 */

@@ -241,9 +241,13 @@ describe('the warning about what the editor drops', () => {
       'zz',
       true,
     ],
-    ['<ol class="list--center"><li>a</li></ol>', 'list--center', false],
-    ['<ul class="list--right"><li>a</li></ul>', 'list--right', false],
-    ['<ul class="unrelated"><li>a</li></ul>', 'unrelated', true],
+    [
+      '<ol style="display: table; margin-left: auto; margin-right: auto"><li>a</li></ol>',
+      'display',
+      false,
+    ],
+    ['<ul style="margin-left: auto"><li>a</li></ul>', 'margin-left', true],
+    ['<ul class="list--center"><li>a</li></ul>', 'list--center', true],
     [
       '<table><tbody><tr onclick="zz()"><td>a</td></tr></tbody></table>',
       'zz',

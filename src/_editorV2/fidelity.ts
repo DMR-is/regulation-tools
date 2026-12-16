@@ -20,8 +20,8 @@ import { DOMParser, Schema } from '@tiptap/pm/model';
 import { HTMLText } from '../types';
 
 import {
+  isCenteredList,
   isEventHandler,
-  listAlignment,
   regulationSchemaExtensions,
 } from './schema';
 import { editorInput, toRegulationHTML } from './serialize';
@@ -147,8 +147,8 @@ const KEPT_ATTRIBUTES: Record<string, true | Array<string>> = {
   H6: HEADING,
   BLOCKQUOTE: BLOCK,
   HR: BLOCK,
-  OL: [...BLOCK, 'start', 'type', 'class'],
-  UL: [...BLOCK, 'start', 'type', 'class'],
+  OL: [...BLOCK, 'start', 'type'],
+  UL: [...BLOCK, 'start', 'type'],
   LI: [...BLOCK, 'value'],
   TABLE: true,
   COLGROUP: true,
@@ -247,7 +247,13 @@ const lostAttributes = (elm: Element, lost: Array<Lost>) => {
         (property) => alignable || property !== 'text-align',
       );
   for (const { name, value } of Array.from(elm.attributes)) {
-    if (name === 'style') {
+    if (
+      name === 'style' &&
+      (tag === 'ol' || tag === 'ul') &&
+      isCenteredList(elm as HTMLElement)
+    ) {
+      // A centered list's style is kept whole.
+    } else if (name === 'style') {
       value.split(';').forEach((decl) => {
         const property = decl.split(':')[0]!.trim().toLowerCase();
         property &&
@@ -261,9 +267,6 @@ const lostAttributes = (elm: Element, lost: Array<Lost>) => {
       !kept.includes(name) ||
       (name === 'align' &&
         (!alignable || !ALIGNMENTS.includes(value.trim().toLowerCase()))) ||
-      (name === 'class' &&
-        (tag === 'ol' || tag === 'ul') &&
-        !listAlignment(value.trim())) ||
       (name === 'class' && /^H\d$/.test(elm.tagName) && !isTitle)
     ) {
       lost.push({
