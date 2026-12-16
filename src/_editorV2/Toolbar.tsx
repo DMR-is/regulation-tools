@@ -85,7 +85,7 @@ const LIST_STYLES = [
 ] as const;
 
 // Target only the innermost list containing the selection. Updating by
-// node type would also move enclosing lists of the same type.
+// node type would also center enclosing lists of the same type.
 const selectedList = (editor: Editor) => {
   const { $from, to } = editor.state.selection;
   const whole = $from.nodeAfter;
@@ -122,10 +122,10 @@ const useToolbarState = (editor: Editor) =>
       // A stored `left` is left, as no alignment is; a stored `justify`
       // has no button, and any choice replaces it.
       align: ((a) => (a === 'left' ? null : a))(
-        ((selectedList(e)?.node.attrs.align ??
-          e.getAttributes(e.state.selection.$from.parent.type.name).align) ||
+        (e.getAttributes(e.state.selection.$from.parent.type.name).align ||
           null) as string | null,
       ),
+      listCentered: selectedList(e)?.node.attrs.align === 'center',
       bulletList: e.isActive('bulletList'),
       orderedList: e.isActive('orderedList'),
       listType: (e.getAttributes('orderedList').type || null) as string | null,
@@ -238,40 +238,23 @@ export const Toolbar = (props: {
   const disabled = !!props.disabled;
 
   const setAlign = (align: string | null) => {
+    const type = editor.state.selection.$from.parent.type.name;
+    chain().updateAttributes(type, { align }).run();
+  };
+
+  const toggleListCenter = () => {
     const list = selectedList(editor);
-    if (list) {
+    list &&
       chain()
         .command(({ tr }) => {
-          tr.setNodeAttribute(list.pos, 'align', align);
-          if (align === null) {
-            // Left also clears paragraph overrides in this selection. List
-            // positions are relative to its content, excluding the opening tag.
-            const start = list.pos + 1;
-            const { from, to } = tr.selection;
-            list.node.nodesBetween(
-              Math.max(0, from - start),
-              Math.min(list.node.content.size, to - start),
-              (node, pos) => {
-                if (
-                  node.type.spec.isolating ||
-                  node.type.name === 'orderedList' ||
-                  node.type.name === 'bulletList'
-                ) {
-                  return false;
-                }
-                if (node.isTextblock && node.attrs.align) {
-                  tr.setNodeAttribute(start + pos, 'align', null);
-                }
-              },
-            );
-          }
+          tr.setNodeAttribute(
+            list.pos,
+            'align',
+            s.listCentered ? null : 'center',
+          );
           return true;
         })
         .run();
-      return;
-    }
-    const type = editor.state.selection.$from.parent.type.name;
-    chain().updateAttributes(type, { align }).run();
   };
 
   const render = (item: ToolbarItem, key: number): ReactNode => {
@@ -487,6 +470,12 @@ export const Toolbar = (props: {
                   }
                 />
               ))}
+              <MenuItem
+                label="Miðja lista"
+                active={s.listCentered}
+                disabled={!s.bulletList && !s.orderedList}
+                onClick={toggleListCenter}
+              />
             </Dropdown>
           </span>
         );

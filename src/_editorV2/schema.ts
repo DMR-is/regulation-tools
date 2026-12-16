@@ -314,18 +314,22 @@ const AppendixTitle = structuralHeading(
 // ---------------------------------------------------------------------------
 // Lists
 
-// A list's position is independent of text alignment within its items.
-export const listAlignment = (value: string | null) =>
-  value === 'list--center'
-    ? 'center'
-    : value === 'list--right'
-    ? 'right'
-    : null;
+// Centering a list moves it as a block, independent of the text alignment
+// within its items. Written inline, so it needs no stylesheet downstream.
+// As serialized, trailing semicolon included.
+export const LIST_CENTER_STYLE =
+  'display: table; margin-left: auto; margin-right: auto;';
+
+/** Whether a list's inline style is exactly what centering writes. */
+export const isCenteredList = (elm: HTMLElement) =>
+  (elm.getAttribute('style') || '').trim().replace(/;?$/, ';') ===
+  LIST_CENTER_STYLE;
 
 const listAlignAttr: Attribute = {
   default: null,
-  parseHTML: (elm) => listAlignment(elm.getAttribute('class')?.trim() || null),
-  renderHTML: ({ align }) => (align ? { class: 'list--' + align } : {}),
+  parseHTML: (elm) => (isCenteredList(elm) ? 'center' : null),
+  renderHTML: ({ align }) =>
+    align === 'center' ? { style: LIST_CENTER_STYLE } : {},
 };
 
 /** `start` and `type` kept exactly as written, `start="1"` included. */

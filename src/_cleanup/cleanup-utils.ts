@@ -643,10 +643,11 @@ export const makeMutators = (
     const allowedClasses = (allowed?: Record<string, true | undefined>) =>
       allowedValues({ ...alwaysAllowedClassNames, ...allowed });
 
-    const listClasses = allowedClasses({
-      'list--center': true,
-      'list--right': true,
-    });
+    // EditorV2's centered list (LIST_CENTER_STYLE in _editorV2/schema.ts).
+    const listStyle = (value: string): string | false =>
+      value.trim().replace(/;?$/, ';') ===
+        'display: table; margin-left: auto; margin-right: auto;' &&
+      value.trim();
     const allowedAlign = allowedValues({ right: true, center: true }, true);
 
     type AttrRules = {
@@ -675,7 +676,7 @@ export const makeMutators = (
       BR: noAttrsAllowed,
       HR: noAttrsAllowed,
       OL: {
-        class: listClasses,
+        style: listStyle,
         start: true,
         type: (value) => {
           value = value.trim()[0] || '';
@@ -683,7 +684,7 @@ export const makeMutators = (
         },
       },
       UL: {
-        class: listClasses,
+        style: listStyle,
         start: true,
         type: allowedValues({ circle: true, square: true }, true),
       },
