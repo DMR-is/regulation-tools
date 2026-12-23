@@ -52,6 +52,16 @@ describe('long paragraphs', () => {
   });
 
   runCleanupMicroTests(cleanerFn, {
+    'Leaves no empty paragraph between double line breaks': {
+      input: '<p><em>c<br><br><font></font></em><br><br>d</p>',
+      expected: '<p><em>c</em></p><p>d</p>',
+    },
+
+    'Leaves no empty paragraph after a double line break': {
+      input: '<p>c<br><br><font></font></p>',
+      expected: '<p>c</p>',
+    },
+
     'Collapses spaces between block-level elements': {
       input: '<p>A\t&nbsp;</p> <br/> \t<p>B</p>\n\n <p>C</p>',
       expected: '<p>A</p><p>B</p><p>C</p>',

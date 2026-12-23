@@ -398,7 +398,6 @@ export const makeMutators = (
   const _splitElmOnCursor = <E extends Element>(
     root: E,
     splitter?: Element,
-    trimRoot?: 'first' | 'last',
   ): [elmA: E, elmB: E] => {
     if (
       !splitter ||
@@ -408,9 +407,9 @@ export const makeMutators = (
     }
     const splitPos = qq('*', root).indexOf(splitter);
 
-    const elmA = trimRoot === 'first' ? root : (root.cloneNode(true) as E);
+    const elmA = root.cloneNode(true) as E;
     const splitterA = qq('*', elmA)[splitPos];
-    const elmB = trimRoot === 'last' ? root : (root.cloneNode(true) as E);
+    const elmB = root.cloneNode(true) as E;
     const splitterB = qq('*', elmB)[splitPos];
 
     trimDom(elmA, splitterA, 'right');
@@ -525,7 +524,8 @@ export const makeMutators = (
         ) {
           // swap them (A>B ==> B>A) and return the former child (current parent)
           // as a mergable sibling
-          // Moves every other node, as iterating the live `childNodes` did.
+          // FIXME: Moves only every other node, as iterating the live `childNodes`
+          // did, which changes the order when there is more than one.
           let node = siblingChild.firstChild;
           while (node) {
             const next: ChildNode | null | undefined =
@@ -631,7 +631,10 @@ export const makeMutators = (
         pushSpaceOutsideElements(part);
         trimBrs(part);
       });
-      pElm.before(...parts);
+      pElm.before(...parts.filter((part) => !_isElementEmpty(part)));
+      if (_isElementEmpty(pElm)) {
+        pElm.remove();
+      }
     });
   };
 
