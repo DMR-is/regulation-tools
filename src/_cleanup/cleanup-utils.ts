@@ -524,14 +524,8 @@ export const makeMutators = (
         ) {
           // swap them (A>B ==> B>A) and return the former child (current parent)
           // as a mergable sibling
-          // FIXME: Moves only every other node, as iterating the live `childNodes`
-          // did, which changes the order when there is more than one.
-          let node = siblingChild.firstChild;
-          while (node) {
-            const next: ChildNode | null | undefined =
-              node.nextSibling?.nextSibling;
-            siblingChild.before(node);
-            node = next || null;
+          while (siblingChild.firstChild) {
+            siblingChild.before(siblingChild.firstChild);
           }
           prevSibling.after(siblingChild);
           siblingChild.append(prevSibling);

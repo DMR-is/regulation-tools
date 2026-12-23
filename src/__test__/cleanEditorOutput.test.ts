@@ -52,6 +52,15 @@ describe('long paragraphs', () => {
   });
 
   runCleanupMicroTests(cleanerFn, {
+    'Keeps the order of content when merging nested formatting': {
+      input:
+        '<p><em><strong>a<u>x</u></strong></em><strong>c</strong></p>' +
+        '<p><em><strong>one<br>two<br>three</strong></em><strong>four</strong></p>',
+      expected:
+        '<p><strong><em>a<u>x</u></em>c</strong></p>' +
+        '<p><strong><em>one<br>\ntwo<br>\nthree</em>four</strong></p>',
+    },
+
     'Leaves no empty paragraph between double line breaks': {
       input: '<p><em>c<br><br><font></font></em><br><br>d</p>',
       expected: '<p><em>c</em></p><p>d</p>',
