@@ -644,9 +644,6 @@ export const makeMutators = (
       next = node.nextSibling;
       const type = node.nodeType;
       if (type === Node.COMMENT_NODE) {
-        // The node after a comment is left as is, as it was when this iterated
-        // the live `childNodes`.
-        next = next && next.nextSibling;
         node.remove();
       } else if (type === Node.TEXT_NODE) {
         if (noPreElms || !elm.closest('pre')) {
