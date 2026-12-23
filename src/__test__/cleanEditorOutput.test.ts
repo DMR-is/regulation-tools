@@ -13,6 +13,35 @@ const cleanHTMLTwice = (html: HTMLText) => cleanHTML(cleanHTML(html));
 
 // ---------------------------------------------------------------------------
 
+describe('long paragraphs', () => {
+  const COUNT = 2000;
+  const cases: Array<[string, string, string]> = [
+    [
+      'splits on double line breaks',
+      `<p>${'a<br><br>'.repeat(COUNT)}</p>`,
+      '<p>a</p>'.repeat(COUNT),
+    ],
+    [
+      'splits inside inline elements',
+      `<p><em>${'a<br><br>'.repeat(COUNT)}</em></p>`,
+      '<p><em>a</em></p>'.repeat(COUNT),
+    ],
+    [
+      'joins adjacent formatting',
+      `<p>${'<em>a</em>'.repeat(COUNT)}</p>`,
+      `<p><em>${'a'.repeat(COUNT)}</em></p>`,
+    ],
+  ];
+
+  test.each(cases)('%s', (_name, input, expected) => {
+    const start = Date.now();
+    expect(cleanupSingleEditorOutput(input as HTMLText)).toBe(expected);
+    expect(Date.now() - start).toBeLessThan(8000);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
 [cleanHTML, cleanHTMLTwice].forEach((cleanerFn) => {
   runCleanupFiletests(cleanerFn, {
     parentDir: __dirname + '/cleanEditorOutput',

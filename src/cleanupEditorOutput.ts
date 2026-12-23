@@ -40,9 +40,13 @@ const M = makeMutators(asDiv, E, Node);
 const flagIndents = (root: HTMLElement) => {
   qq<HTMLSpanElement>('span[data-legacy-indenter]', root).forEach((elm) => {
     // Decimate all non-space characters and HTML content!
-    elm.textContent = elm.textContent
-      // trim "normal-space" padding added by last run of M.rehydrateIndents()
-      .replace(/(?:^[ \n]+|[ \n]+$)/g, '');
+    // trim "normal-space" padding added by last run of M.rehydrateIndents()
+    const text = elm.textContent.replace(/^[ \n]+/, '');
+    let end = text.length;
+    while (text[end - 1] === ' ' || text[end - 1] === '\n') {
+      end -= 1;
+    }
+    elm.textContent = text.slice(0, end);
     elm.setAttribute('data-legacy-indenter', String(elm.textContent.length));
     elm.textContent = '🍌';
     elm.before(' ');
@@ -84,7 +88,7 @@ const fixBadOldEditorCleanup = (root: HTMLElement) => {
 // ---------------------------------------------------------------------------
 
 const normalizeTagNames = (root: HTMLElement) => {
-  qq('section:not(.appendix)', root).forEach(zapElm);
+  M.zapAll(qq('section:not(.appendix)', root));
   // Not sure if this is required
   qq('b', root).forEach(M._transmogrifyInto('strong'));
   qq('i', root).forEach(M._transmogrifyInto('em'));

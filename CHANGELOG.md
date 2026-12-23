@@ -17,8 +17,13 @@ lists stay lettered), `1.0.0-next.12` (server-side cleanup joins formatting
 across line breaks again), `1.0.0-next.13` (list and table alignment in
 EditorV2, with the shared styles renamed to `alignment.css` and `alignmentCss`),
 `1.0.0-next.14` (alignment inside a list aligns the text again; lists are
-centered with their own control, saved as an inline style)._
+centered with their own control, saved as an inline style),
+`1.0.0-next.15` (faster cleanup of long paragraphs)._
 
+- Perf: `cleanupEditorOutput` and `dirtyClean` handle long paragraphs with many
+  line breaks, formatted runs or nested tags faster. In rare cases with messy
+  markup around double line breaks, stray spaces, a trailing `<br>` or an
+  empty paragraph can come out differently.
 - Feat: **Miðja lista**, in the **Tegund númera** menu, centers the list
   under the cursor as a block, leaving its items' text alignment alone. Saved inline as
   `style="display: table; margin-left: auto; margin-right: auto;"` on the
