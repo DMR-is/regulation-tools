@@ -13,6 +13,35 @@ const cleanHTMLTwice = (html: HTMLText) => cleanHTML(cleanHTML(html));
 
 // ---------------------------------------------------------------------------
 
+describe('long paragraphs', () => {
+  const COUNT = 2000;
+  const cases: Array<[string, string, string]> = [
+    [
+      'splits on double line breaks',
+      `<p>${'a<br><br>'.repeat(COUNT)}</p>`,
+      '<p>a</p>'.repeat(COUNT),
+    ],
+    [
+      'splits inside inline elements',
+      `<p><em>${'a<br><br>'.repeat(COUNT)}</em></p>`,
+      '<p><em>a</em></p>'.repeat(COUNT),
+    ],
+    [
+      'joins adjacent formatting',
+      `<p>${'<em>a</em>'.repeat(COUNT)}</p>`,
+      `<p><em>${'a'.repeat(COUNT)}</em></p>`,
+    ],
+  ];
+
+  test.each(cases)('%s', (_name, input, expected) => {
+    const start = Date.now();
+    expect(cleanupSingleEditorOutput(input as HTMLText)).toBe(expected);
+    expect(Date.now() - start).toBeLessThan(8000);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
 [cleanHTML, cleanHTMLTwice].forEach((cleanerFn) => {
   runCleanupFiletests(cleanerFn, {
     parentDir: __dirname + '/cleanEditorOutput',
@@ -23,6 +52,25 @@ const cleanHTMLTwice = (html: HTMLText) => cleanHTML(cleanHTML(html));
   });
 
   runCleanupMicroTests(cleanerFn, {
+    'Keeps the order of content when merging nested formatting': {
+      input:
+        '<p><em><strong>a<u>x</u></strong></em><strong>c</strong></p>' +
+        '<p><em><strong>one<br>two<br>three</strong></em><strong>four</strong></p>',
+      expected:
+        '<p><strong><em>a<u>x</u></em>c</strong></p>' +
+        '<p><strong><em>one<br>\ntwo<br>\nthree</em>four</strong></p>',
+    },
+
+    'Leaves no empty paragraph between double line breaks': {
+      input: '<p><em>c<br><br><font></font></em><br><br>d</p>',
+      expected: '<p><em>c</em></p><p>d</p>',
+    },
+
+    'Leaves no empty paragraph after a double line break': {
+      input: '<p>c<br><br><font></font></p>',
+      expected: '<p>c</p>',
+    },
+
     'Collapses spaces between block-level elements': {
       input: '<p>A\t&nbsp;</p> <br/> \t<p>B</p>\n\n <p>C</p>',
       expected: '<p>A</p><p>B</p><p>C</p>',

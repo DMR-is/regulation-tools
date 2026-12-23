@@ -1,4 +1,5 @@
 import dirtyClean from '../dirtyClean-server';
+import { HTMLText } from '../types';
 
 import {
   runCleanupFiletests,
@@ -18,7 +19,18 @@ runCleanupFiletests(dirtyClean, {
 
 // ---------------------------------------------------------------------------
 
+test('Splits long paragraphs on double line breaks', () => {
+  const COUNT = 1000;
+  const output = dirtyClean(`<p>${'a<br><br>'.repeat(COUNT)}</p>` as HTMLText);
+  expect(output.replace(/\s+/g, '')).toBe('<p>a</p>'.repeat(COUNT));
+});
+
 runCleanupMicroTests(dirtyClean, {
+  'Leaves no empty paragraph between double line breaks': {
+    input: '<p><em>c<br><br><font></font></em><br><br>d</p>',
+    expected: '<p><em>c</em></p><p>d</p>',
+  },
+
   'Parses and trims simple HTML': {
     input: '\n<p> \tfoo\n</p>\n',
     expected: '<p>foo</p>',

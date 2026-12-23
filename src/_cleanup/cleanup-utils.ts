@@ -40,6 +40,18 @@ declare global {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * A static list of child nodes. Reading `elm.childNodes` makes jsdom rebuild
+ * that list on every later change to `elm`, so the mutators avoid it.
+ */
+const childNodesOf = (elm: Element): Array<ChildNode> => {
+  const nodes: Array<ChildNode> = [];
+  for (let node = elm.firstChild; node; node = node.nextSibling) {
+    nodes.push(node);
+  }
+  return nodes;
+};
+
 export const makeMutators = (
   asDiv: (html: string) => HTMLDivElement,
   E: typeof hypertext,
@@ -60,7 +72,7 @@ export const makeMutators = (
   const copyChildNodes = (source: Element, target: Element) =>
     source !== target &&
     !source.contains(target) &&
-    A(source.childNodes).forEach((childNode) => {
+    childNodesOf(source).forEach((childNode) => {
       target.appendChild(childNode);
     });
 
@@ -108,11 +120,22 @@ export const makeMutators = (
 
   // ---------------------------------------------------------------------------
 
+  /** Unwraps the innermost elements first, so nested content is only moved once. */
+  const zapAll = (elms: Array<Element>) => elms.reverse().forEach(zapElm);
+
+  const _hasBlockElm = (elm: Element): boolean => {
+    let child = elm.firstElementChild;
+    while (child && !isBlockElm[child.nodeName] && !_hasBlockElm(child)) {
+      child = child.nextElementSibling;
+    }
+    return !!child;
+  };
+
   const _isElementEmpty = (elm: Element) =>
     !elm.textContent.trim() && qq('hr,img[src]', elm).length === 0;
 
   const _paragraphizeBareChildren = (elm: Element) => {
-    const lastPElm = A(elm.childNodes).reduce<HTMLParagraphElement | undefined>(
+    const lastPElm = childNodesOf(elm).reduce<HTMLParagraphElement | undefined>(
       (pElm, node) => {
         if (node.nodeName === '#text' || isInlineElms[node.nodeName]) {
           if (!pElm) {
@@ -176,7 +199,12 @@ export const makeMutators = (
   // This guarantees predictable formatting by prettier
   const injectSpaceAfterBr = (root: HTMLElement) => {
     qq('br', root).forEach((br) => {
-      br.after(' ');
+      const next = br.nextSibling;
+      if (next && next.nodeName === '#text') {
+        next.textContent = ' ' + next.textContent;
+      } else {
+        br.after(' ');
+      }
     });
   };
 
@@ -370,7 +398,6 @@ export const makeMutators = (
   const _splitElmOnCursor = <E extends Element>(
     root: E,
     splitter?: Element,
-    trimRoot?: 'first' | 'last',
   ): [elmA: E, elmB: E] => {
     if (
       !splitter ||
@@ -380,9 +407,9 @@ export const makeMutators = (
     }
     const splitPos = qq('*', root).indexOf(splitter);
 
-    const elmA = trimRoot === 'first' ? root : (root.cloneNode(true) as E);
+    const elmA = root.cloneNode(true) as E;
     const splitterA = qq('*', elmA)[splitPos];
-    const elmB = trimRoot === 'last' ? root : (root.cloneNode(true) as E);
+    const elmB = root.cloneNode(true) as E;
     const splitterB = qq('*', elmB)[splitPos];
 
     trimDom(elmA, splitterA, 'right');
@@ -402,7 +429,7 @@ export const makeMutators = (
   const paragraphizeStrayContent = (root: Element) => {
     [root]
       .concat(qq('li,th,td,caption', root))
-      .filter((elm) => elm === root || q(blockElms, elm))
+      .filter((elm) => elm === root || _hasBlockElm(elm))
       .forEach(_paragraphizeBareChildren);
   };
 
@@ -497,9 +524,9 @@ export const makeMutators = (
         ) {
           // swap them (A>B ==> B>A) and return the former child (current parent)
           // as a mergable sibling
-          siblingChild.childNodes.forEach((node) => {
-            siblingChild.before(node);
-          });
+          while (siblingChild.firstChild) {
+            siblingChild.before(siblingChild.firstChild);
+          }
           prevSibling.after(siblingChild);
           siblingChild.append(prevSibling);
           return siblingChild;
@@ -511,19 +538,22 @@ export const makeMutators = (
       if (elm.matches('span[data-legacy-indenter]')) {
         return;
       }
-      let mergableElm: Element | undefined;
+      let mergableElm: HTMLElement | undefined;
       while ((mergableElm = seekPreviousMergableSibling(elm))) {
-        let node = elm.previousSibling;
-        while (node) {
-          if (node === mergableElm) {
-            node = mergableElm.lastChild;
-          } else {
-            const next = node.previousSibling;
-            elm.prepend(node);
-            node = next;
-          }
+        // Append to the earlier element, which may already hold a long run,
+        // and let it take over the attributes of `elm`.
+        while (mergableElm.nextSibling !== elm) {
+          mergableElm.appendChild(mergableElm.nextSibling as ChildNode);
         }
-        mergableElm.remove();
+        while (elm.firstChild) {
+          mergableElm.appendChild(elm.firstChild);
+        }
+        mergableElm.getAttributeNames().forEach((name) => {
+          (mergableElm as HTMLElement).removeAttribute(name);
+        });
+        _copyAttrs(elm, mergableElm);
+        elm.remove();
+        elm = mergableElm;
       }
     });
   };
@@ -549,7 +579,7 @@ export const makeMutators = (
       .filter((elm) => !elm.previousSibling && !elm.nextSibling)
       .forEach((elm) => {
         const parent = elm.parentNode as HTMLElement;
-        parent.append(...A(elm.childNodes));
+        parent.append(...childNodesOf(elm));
         parent.replaceWith(elm);
         elm.append(parent);
       });
@@ -557,15 +587,49 @@ export const makeMutators = (
 
   // ---------------------------------------------------------------------------
 
+  /** Moves everything in `root` up to and including `splitter` into a new element. */
+  const _moveUpTo = <E extends Element>(root: E, splitter: Element): E => {
+    let cursor: Element = splitter;
+    let part: Element = splitter;
+    do {
+      const parent = cursor.parentNode as Element;
+      const shell = parent.cloneNode(false) as Element;
+      while (parent.firstChild && parent.firstChild !== cursor) {
+        shell.appendChild(parent.firstChild);
+      }
+      cursor = parent;
+      shell.appendChild(part);
+      part = shell;
+    } while (cursor !== root);
+    return part as E;
+  };
+
   const splitPsOnDoubleBrs = (root: HTMLElement) => {
+    const splitters = new Map<HTMLParagraphElement, Array<HTMLBRElement>>();
     qq<HTMLBRElement>('p br', root)
       .filter((br) => br.previousSibling?.nodeName === 'BR')
       .forEach((br) => {
-        (br.previousSibling as HTMLBRElement).remove();
         const pElm = br.closest('p') as HTMLParagraphElement;
-        const [elmA] = _splitElmOnCursor(pElm, br, 'last');
-        pElm.before(elmA);
+        const brs = splitters.get(pElm) || [];
+        brs.push(br);
+        splitters.set(pElm, brs);
       });
+
+    splitters.forEach((brs, pElm) => {
+      // Cut the paragraph in one pass and tidy each part once.
+      const parts = brs.map((br) => {
+        br.previousSibling?.remove();
+        return _moveUpTo(pElm, br);
+      });
+      [...parts, pElm].forEach((part) => {
+        pushSpaceOutsideElements(part);
+        trimBrs(part);
+      });
+      pElm.before(...parts.filter((part) => !_isElementEmpty(part)));
+      if (_isElementEmpty(pElm)) {
+        pElm.remove();
+      }
+    });
   };
 
   // ---------------------------------------------------------------------------
@@ -575,10 +639,15 @@ export const makeMutators = (
     elm: Element,
     noPreElms?: boolean,
   ) => {
-    elm.childNodes.forEach((node) => {
+    let next: ChildNode | null = null;
+    for (let node = elm.firstChild; node; node = next) {
+      next = node.nextSibling;
       const type = node.nodeType;
       if (type === Node.COMMENT_NODE) {
-        node.parentNode?.removeChild(node);
+        // The node after a comment is left as is, as it was when this iterated
+        // the live `childNodes`.
+        next = next && next.nextSibling;
+        node.remove();
       } else if (type === Node.TEXT_NODE) {
         if (noPreElms || !elm.closest('pre')) {
           node.textContent = node.textContent.replace(/\s+/g, ' ');
@@ -588,9 +657,9 @@ export const makeMutators = (
       } else if (type === Node.CDATA_SECTION_NODE) {
         // TODO: Decide upon the correct action – if any!
       } else if (type === Node.ELEMENT_NODE) {
-        _removeCommentsAndUnescapeText(node as Element); // eslint-disable-line @typescript-eslint/no-use-before-define
+        _removeCommentsAndUnescapeText(node as Element);
       }
-    });
+    }
   };
   const removeCommentsAndUnescapeText = (root: HTMLElement) => {
     _removeCommentsAndUnescapeText(root, !q('pre', root));
@@ -601,7 +670,7 @@ export const makeMutators = (
   // remove/zap elements.
   const removeDisallowedElements = (root: Element) => {
     qq(unsafeElements, root).forEach(removeNode);
-    qq(meaninglessElements, root).forEach(zapElm);
+    zapAll(qq(meaninglessElements, root));
   };
 
   // ---------------------------------------------------------------------------
@@ -847,7 +916,7 @@ export const makeMutators = (
   // ---------------------------------------------------------------------------
 
   const cleanupBlockquotes = (root: Element) => {
-    qq('blockquote > blockquote', root).forEach(zapElm);
+    zapAll(qq('blockquote > blockquote', root));
 
     qq('blockquote', root).forEach((blockquoteElm) => {
       paragraphizeStrayContent(blockquoteElm);
@@ -862,6 +931,7 @@ export const makeMutators = (
     // often <ol><li style="list-style-type: none;"> is used for indenting
     qq<HTMLLIElement>('li[style]:only-child', root)
       .filter((elm) => elm.style.listStyleType === 'none')
+      .reverse() // innermost first, see zapAll
       .forEach((elm) => {
         zapElm(elm.parentNode as Element);
         zapElm(elm);
@@ -873,7 +943,7 @@ export const makeMutators = (
       .forEach((elm) => {
         const prevLi = elm.previousElementSibling as HTMLLIElement;
         paragraphizeStrayContent(prevLi); // eslint-disable-line @typescript-eslint/no-use-before-define
-        prevLi.append(...A(elm.childNodes));
+        prevLi.append(...childNodesOf(elm));
         elm.remove();
       });
 
@@ -911,13 +981,13 @@ export const makeMutators = (
 
   // Zap leftover <span>s
   const zapsLeftoverSpans = (root: HTMLElement) => {
-    qq('span:not([data-legacy-indenter],[data-cfemail])', root).forEach(zapElm);
+    zapAll(qq('span:not([data-legacy-indenter],[data-cfemail])', root));
   };
 
   // ---------------------------------------------------------------------------
 
   const zapRedundantDecendants = (root: HTMLElement) => {
-    qq('em em, strong strong, u u, s s', root).forEach(zapElm);
+    zapAll(qq('em em, strong strong, u u, s s', root));
   };
 
   // ---------------------------------------------------------------------------
@@ -960,6 +1030,7 @@ export const makeMutators = (
   // ---------------------------------------------------------------------------
 
   return {
+    zapAll,
     _splitElmOnCursor,
     __logOuterHTML,
     _transmogrifyInto,
