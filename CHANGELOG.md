@@ -19,7 +19,7 @@ EditorV2, with the shared styles renamed to `alignment.css` and `alignmentCss`),
 `1.0.0-next.14` (alignment inside a list aligns the text again; lists are
 centered with their own control, saved as an inline style),
 `1.0.0-next.15` (faster cleanup of long paragraphs, and merged formatting
-keeps its text order)._
+keeps its text order), `1.0.0-next.16` (cleanup removes every HTML comment)._
 
 - Perf: `cleanupEditorOutput` and `dirtyClean` handle long paragraphs with many
   line breaks, formatted runs or nested tags faster. In rare cases with messy
@@ -28,6 +28,9 @@ keeps its text order)._
 - Fix: `cleanupEditorOutput` and `dirtyClean` keep text and line breaks in order
   when they merge nested formatting, and leave no empty paragraphs after
   splitting on double line breaks.
+- Fix: `cleanupEditorOutput` and `dirtyClean` remove every HTML comment,
+  including adjacent ones, and clean up the node that follows a comment like
+  any other.
 - Feat: **Miðja lista**, in the **Tegund númera** menu, centers the list
   under the cursor as a block, leaving its items' text alignment alone. Saved inline as
   `style="display: table; margin-left: auto; margin-right: auto;"` on the

@@ -26,6 +26,16 @@ test('Splits long paragraphs on double line breaks', () => {
 });
 
 runCleanupMicroTests(dirtyClean, {
+  'Removes adjacent comments': {
+    input: '<p><!--a--><!--b--><em>x</em></p><!--c--><!--d--><p>y</p>',
+    expected: '<p><em>x</em></p><p>y</p>',
+  },
+
+  'Cleans up the element after a comment': {
+    input: '<p>a</p><!--a--><p><!--b-->b  <b>c&shy;d<!--c--></b></p>',
+    expected: '<p>a</p><p>b <strong>cd</strong></p>',
+  },
+
   'Leaves no empty paragraph between double line breaks': {
     input: '<p><em>c<br><br><font></font></em><br><br>d</p>',
     expected: '<p><em>c</em></p><p>d</p>',
